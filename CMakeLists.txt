@@ -164,6 +164,8 @@ add_library(witty_core STATIC
     src/update/https_url.cpp
     src/update/version_compare.cpp
     src/update/update_manifest.cpp
+    src/update/redirect_policy.cpp
+    src/update/http_follow.cpp
     src/update/zip_reader.cpp
     src/update/update_steps.cpp
     src/update/update_worker.cpp
@@ -405,6 +407,8 @@ set(WITTY_TESTS
     update/sha256_test
     update/zip_reader_test
     update/update_steps_test
+    update/redirect_policy_test
+    update/http_follow_test
     welcome/terminal_text_test
     welcome/pixel_art_test
     welcome/stat_bars_test

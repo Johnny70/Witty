@@ -1501,5 +1501,28 @@
     ],
     "outcome": "Linux 125/125, Windows 139/139",
     "note": "Sliding-window box blur and per-frame vignette shape instead of hypot per pixel; retro idle CPU 32% to 25% in WSL dummy driver."
+  },
+  {
+    "ts": "2026-12-05",
+    "task": "Updates are downloaded from GitHub releases: redirects followed only to GitHub hosts",
+    "files": [
+      "src/update/redirect_policy.*",
+      "src/update/http_hop.h",
+      "src/update/http_follow.*",
+      "src/update/http_client.{h,cpp}",
+      "src/update/http_client_posix.cpp",
+      "src/update/README.md",
+      "src/config/config.h",
+      "src/config/README.md",
+      "tools/make_release.ps1",
+      "tools/make_release_linux.sh",
+      "tools/README.md",
+      "tests/update/redirect_policy_test.cpp",
+      "tests/update/http_follow_test.cpp",
+      "tests/update/README.md",
+      "CMakeLists.txt"
+    ],
+    "outcome": "Windows 141/141, Linux (WSL) 127/127; https_get checked live against a GitHub release asset on both platforms (two redirects, 200)",
+    "note": "Default update_url is now https://github.com/Johnny70/Witty/releases/latest/download/version(-linux).json and the release scripts name .../releases/download/v<version>/<zip>. WinHTTP no longer follows redirects by itself (policy NEVER); both platforms report one hop and http_follow applies the policy (max 5 hops, hosts github.com, objects.githubusercontent.com, release-assets.githubusercontent.com). Installed 1.0.13 still asks ladana.se until a version with this change is published there. No GitHub release of Witty exists yet, so the Witty manifest address itself is untested."
   }
 ]

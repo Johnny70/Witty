@@ -4,7 +4,7 @@
 # EXPOSES: script parameters -Version, -DownloadUrl, -OutputFolder, -SkipBuild, -DoNotOpen (all optional)
 param(
     [string]$Version = "",
-    [string]$DownloadUrl = "https://ladana.se/witty/witty.zip",
+    [string]$DownloadUrl = "",
     [string]$OutputFolder = "",
     [switch]$SkipBuild,
     [switch]$DoNotOpen
@@ -28,6 +28,10 @@ if ($Version -eq "") {
 }
 if ($Version -notmatch '^\d{1,4}\.\d{1,4}\.\d{1,4}$') {
     throw "Version must look like 1.0.1, got '$Version'"
+}
+# Without -DownloadUrl the zip is the asset "witty.zip" of the GitHub release tagged v<version>.
+if ($DownloadUrl -eq "") {
+    $DownloadUrl = "https://github.com/Johnny70/Witty/releases/download/v$Version/witty.zip"
 }
 if ($DownloadUrl -notmatch '^https://') {
     throw "DownloadUrl must start with https:// and point at witty.zip"

@@ -28,11 +28,11 @@ constexpr int kMaxBorderPercent = 15;
 // When the welcome screen opens the first tab (src/welcome).
 enum class StartupScreen { FirstTime, Always, Never };
 
-// Where the official releases are published (version.json and witty.zip).
+// Where the official releases are published: the assets of the latest GitHub release (version.json and witty.zip).
 #ifdef _WIN32
-inline constexpr const char* kDefaultUpdateUrl = "https://ladana.se/witty/version.json";
+inline constexpr const char* kDefaultUpdateUrl = "https://github.com/Johnny70/Witty/releases/latest/download/version.json";
 #else
-inline constexpr const char* kDefaultUpdateUrl = "https://ladana.se/witty/version-linux.json";
+inline constexpr const char* kDefaultUpdateUrl = "https://github.com/Johnny70/Witty/releases/latest/download/version-linux.json";
 #endif
 
 struct Config {

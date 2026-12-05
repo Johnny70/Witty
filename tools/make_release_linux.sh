@@ -8,7 +8,6 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_folder="${BUILD_FOLDER:-$root/build-linux-release}"
 output_folder="${OUTPUT_FOLDER:-$build_folder/upload}"
-download_url="${DOWNLOAD_URL:-https://ladana.se/witty/witty-linux.zip}"
 
 # Without VERSION the number is read from kWittyVersion, so the zip and the program always agree.
 version="${VERSION:-}"
@@ -19,6 +18,8 @@ if ! [[ "$version" =~ ^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]]; then
     echo "Version must look like 1.0.1, got '$version'" >&2
     exit 1
 fi
+# Without DOWNLOAD_URL the zip is the asset "witty-linux.zip" of the GitHub release tagged v<version>.
+download_url="${DOWNLOAD_URL:-https://github.com/Johnny70/Witty/releases/download/v$version/witty-linux.zip}"
 if ! [[ "$download_url" =~ ^https:// ]]; then
     echo "DOWNLOAD_URL must start with https:// and point at witty-linux.zip" >&2
     exit 1

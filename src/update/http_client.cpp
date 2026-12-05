@@ -1,12 +1,13 @@
 // MODULE: update/http_client
-// RESPONSIBILITY: Implementation of https_get.
-// DEPENDS ON: update/http_client.h, log/log.h
-// EXPOSES: see http_client.h
-#include "update/http_client.h"
+// RESPONSIBILITY: Implementation of https_get_hop with WinHTTP: one GET, redirects are reported, never followed.
+// DEPENDS ON: update/http_hop.h, winhttp, log/log.h
+// EXPOSES: see http_hop.h
+#include "update/http_hop.h"
 
 #include <windows.h>
 #include <winhttp.h>
 
+#include <string>
 #include <vector>
 
 #include "log/log.h"
@@ -20,6 +21,7 @@ constexpr int kConnectMilliseconds = 8000;
 constexpr int kSendMilliseconds = 15000;
 constexpr int kReceiveMilliseconds = 15000;
 constexpr DWORD kReadChunkBytes = 65536;
+constexpr DWORD kMaxLocationCharacters = 4200;  // a little more than the 4096 the redirect policy accepts
 
 // Closes a WinHTTP handle when it goes out of scope.
 class HttpHandle {
@@ -67,7 +69,7 @@ bool read_body(HINTERNET request, size_t max_bytes, std::string& body, std::stri
 
 }  // namespace
 
-bool https_get(const HttpsUrl& url, size_t max_bytes, std::string& body, std::string& error) {
+bool https_get_hop(const HttpsUrl& url, size_t max_bytes, std::string& body, HopResult& result, std::string& error) {
     body.clear();
     HttpHandle session(WinHttpOpen(L"Witty", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                    WINHTTP_NO_PROXY_BYPASS, 0));
@@ -85,6 +87,10 @@ bool https_get(const HttpsUrl& url, size_t max_bytes, std::string& body, std::st
     if (request.get() == nullptr) {
         return fail("request", error);
     }
+    DWORD redirect_policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+    if (WinHttpSetOption(request.get(), WINHTTP_OPTION_REDIRECT_POLICY, &redirect_policy, sizeof(redirect_policy)) == 0) {
+        return fail("redirect policy", error);
+    }
     if (WinHttpSendRequest(request.get(), WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) == 0 ||
         WinHttpReceiveResponse(request.get(), nullptr) == 0) {
         return fail("send", error);
@@ -95,12 +101,20 @@ bool https_get(const HttpsUrl& url, size_t max_bytes, std::string& body, std::st
                             WINHTTP_HEADER_NAME_BY_INDEX, &status, &status_size, WINHTTP_NO_HEADER_INDEX) == 0) {
         return fail("status", error);
     }
-    if (status != 200) {
-        error = "update download: the server answered " + std::to_string(status);
-        log_error("http_client", error);
-        return false;
+    result.status = static_cast<int>(status);
+    result.location.clear();
+    if (status == 200) {
+        return read_body(request.get(), max_bytes, body, error);
     }
-    return read_body(request.get(), max_bytes, body, error);
+    wchar_t location[kMaxLocationCharacters] = {0};
+    DWORD location_bytes = sizeof(location) - sizeof(wchar_t);
+    if (WinHttpQueryHeaders(request.get(), WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX, location, &location_bytes,
+                            WINHTTP_NO_HEADER_INDEX) != 0) {
+        for (wchar_t character : std::wstring(location)) {
+            result.location.push_back(character < 128 ? static_cast<char>(character) : '');  // non-ASCII is refused later
+        }
+    }
+    return true;
 }
 
 }  // namespace witty

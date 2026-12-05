@@ -1,13 +1,13 @@
 // MODULE: update/http_client_posix
-// RESPONSIBILITY: https_get for Linux with libcurl: https only, time limits, size limit, status 200 only.
-// DEPENDS ON: update/http_client.h, libcurl, log/log.h
-// EXPOSES: see http_client.h (https_get)
+// RESPONSIBILITY: https_get_hop for Linux with libcurl: https only, time limits, size limit, redirects reported, never followed.
+// DEPENDS ON: update/http_hop.h, libcurl, log/log.h
+// EXPOSES: see http_hop.h (https_get_hop)
 #include <curl/curl.h>
 
 #include <string>
 
 #include "log/log.h"
-#include "update/http_client.h"
+#include "update/http_hop.h"
 
 namespace witty {
 
@@ -45,7 +45,7 @@ std::string build_address(const HttpsUrl& url) {
 
 }  // namespace
 
-bool https_get(const HttpsUrl& url, size_t max_bytes, std::string& body, std::string& error) {
+bool https_get_hop(const HttpsUrl& url, size_t max_bytes, std::string& body, HopResult& result, std::string& error) {
     body.clear();
     CURL* handle = curl_easy_init();
     if (handle == nullptr) {
@@ -64,21 +64,21 @@ bool https_get(const HttpsUrl& url, size_t max_bytes, std::string& body, std::st
     curl_easy_setopt(handle, CURLOPT_WRITEDATA, &state);
     curl_easy_setopt(handle, CURLOPT_ERRORBUFFER, curl_error);
     curl_easy_setopt(handle, CURLOPT_USERAGENT, "Witty");
-    CURLcode result = curl_easy_perform(handle);
+    CURLcode curl_result = curl_easy_perform(handle);
     long status = 0;
     curl_easy_getinfo(handle, CURLINFO_RESPONSE_CODE, &status);
+    char* redirect_address = nullptr;
+    curl_easy_getinfo(handle, CURLINFO_REDIRECT_URL, &redirect_address);
+    result.status = static_cast<int>(status);
+    result.location = redirect_address != nullptr ? redirect_address : "";
     curl_easy_cleanup(handle);
     if (state.too_large) {
         body.clear();
         return fail("the answer is larger than " + std::to_string(max_bytes) + " bytes", error);
     }
-    if (result != CURLE_OK) {
+    if (curl_result != CURLE_OK) {
         body.clear();
-        return fail(std::string(curl_error[0] != '\0' ? curl_error : curl_easy_strerror(result)), error);
-    }
-    if (status != 200) {
-        body.clear();
-        return fail("the server answered status " + std::to_string(status), error);
+        return fail(std::string(curl_error[0] != '\0' ? curl_error : curl_easy_strerror(curl_result)), error);
     }
     return true;
 }
