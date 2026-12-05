@@ -96,6 +96,8 @@ public:
     // in the session becomes active.
     SavedSession capture_session() const;
     int restore_session(const SavedSession& session, std::string& error);
+    // The folder (UTF-8 drive path with '/') the focused pane's shell last reported with OSC 7; "" when unknown.
+    std::string active_folder() const;
 
     // Moves queued shell output into the screens and removes panes whose shell ended.
     // Returns true when something on screen changed.

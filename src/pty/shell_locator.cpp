@@ -28,6 +28,22 @@ bool is_existing_file(const std::wstring& path) {
     return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
 }
 
+// Runs after the user's profile, so their own prompt is kept: the prompt is wrapped to first report the current folder
+// with OSC 7 (file:///C:/path, percent-encoded by [uri]), then the original prompt runs. Only the folders of the file
+// system are reported. The text has no double quote and none of & ^ % ! | < >, so it is safe inside the cmd.exe line
+// of the welcome screen too (the test checks this).
+constexpr wchar_t kFolderReportArguments[] =
+    L" -NoExit -Command \""
+    L"$global:WittyPrompt = $function:prompt; "
+    L"function global:prompt { "
+    L"$folder = $executionContext.SessionState.Path.CurrentLocation; "
+    L"if ($folder.Provider.Name -eq 'FileSystem') { "
+    L"$esc = [char]27; "
+    L"[Console]::Write($esc + ']7;' + ([uri]$folder.ProviderPath).AbsoluteUri + $esc + '\\') "
+    L"}; "
+    L". $global:WittyPrompt "
+    L"}\"";
+
 }  // namespace
 
 std::wstring first_existing_file(const std::vector<std::wstring>& candidates) {
@@ -54,7 +70,7 @@ std::wstring find_default_shell_command() {
         log_error("shell_locator", "no PowerShell found in the whitelisted install paths");
         return L"";
     }
-    return L"\"" + shell_path + L"\" -NoLogo";
+    return L"\"" + shell_path + L"\" -NoLogo" + kFolderReportArguments;
 }
 
 }  // namespace witty

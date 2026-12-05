@@ -79,6 +79,12 @@ DwriteFont::DwriteFont(float font_size_pixels, const std::wstring& preferred_fam
     }
 }
 
+HRESULT DwriteFont::create_layout(const std::wstring& text, bool is_bold, float width, float height,
+                                  Microsoft::WRL::ComPtr<IDWriteTextLayout>& layout) const {
+    return factory_->CreateTextLayout(text.c_str(), static_cast<UINT32>(text.size()), format_for(is_bold, false), width,
+                                      height, &layout);
+}
+
 IDWriteTextFormat* DwriteFont::regular() const { return regular_.Get(); }
 IDWriteTextFormat* DwriteFont::bold() const { return bold_.Get(); }
 IDWriteTextFormat* DwriteFont::italic() const { return italic_.Get(); }

@@ -185,6 +185,7 @@ void Application::on_tick() {
         return;
     }
     reload_config_if_saved();
+    remember_last_folder();
     if (paint_held_) {
         request_paint();
     }
@@ -196,7 +197,13 @@ void Application::on_tick() {
         window_->invalidate();
     }
     ScreenEffect effect = workspace_->theme().effect;
-    if (effect == ScreenEffect::Retro || idle_.is_idle(monotonic_milliseconds())) {
+    bool screensaver_running = idle_.is_idle(monotonic_milliseconds());
+    unsigned wanted_tick_milliseconds = tick_milliseconds(screensaver_running);
+    if (wanted_tick_milliseconds != tick_milliseconds_) {
+        tick_milliseconds_ = wanted_tick_milliseconds;
+        window_->set_tick_milliseconds(tick_milliseconds_);
+    }
+    if (effect == ScreenEffect::Retro || screensaver_running) {
         window_->invalidate();  // moving looks never stand still: the old screen's flicker
     }
 }
@@ -253,6 +260,9 @@ int Application::run() {
     std::string error;
     if (start_directory_.empty()) {
         restore_saved_session();
+    }
+    if (workspace_->tab_count() == 0) {
+        use_last_folder_as_start();
     }
     if (workspace_->tab_count() == 0 && !open_first_tab(error)) {
         show_startup_error(error);

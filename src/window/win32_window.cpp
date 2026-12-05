@@ -18,7 +18,7 @@ namespace witty {
 namespace {
 
 constexpr UINT_PTR kTickTimerId = 1;
-constexpr UINT kTickMilliseconds = 100;
+constexpr UINT kStartTickMilliseconds = 100;  // until the application asks for another rate
 
 }  // namespace
 
@@ -52,7 +52,7 @@ bool Win32Window::create(const std::string& title, int width, int height,
     int window_dpi = dpi();
     SetWindowPos(window_, nullptr, 0, 0, scale_for_dpi(width, window_dpi),
                  scale_for_dpi(height, window_dpi), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-    if (SetTimer(window_, kTickTimerId, kTickMilliseconds, nullptr) == 0) {
+    if (SetTimer(window_, kTickTimerId, kStartTickMilliseconds, nullptr) == 0) {
         log_error("window", "SetTimer failed (win32 error " + std::to_string(GetLastError()) + ")");
         return false;
     }
@@ -71,6 +71,12 @@ void Win32Window::set_alt_sends_escape(bool enabled) { alt_sends_escape_ = enabl
 void Win32Window::show() { ShowWindow(window_, SW_SHOW); }
 
 void Win32Window::invalidate() { InvalidateRect(window_, nullptr, FALSE); }
+
+void Win32Window::set_tick_milliseconds(unsigned milliseconds) {
+    if (SetTimer(window_, kTickTimerId, milliseconds, nullptr) == 0) {
+        log_error("window", "SetTimer failed (win32 error " + std::to_string(GetLastError()) + ")");
+    }
+}
 
 void Win32Window::client_size(int& width, int& height) const {
     RECT area = {};

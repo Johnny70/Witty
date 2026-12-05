@@ -13,7 +13,8 @@ namespace witty {
 std::wstring first_existing_file(const std::vector<std::wstring>& candidates);
 
 // PowerShell 7 under %ProgramFiles%, else Windows PowerShell under %SystemRoot%.
-// Returns the quoted command line (path plus -NoLogo), or empty (and logs) if none exists.
+// Returns the quoted command line (path, -NoLogo and a prompt wrapper that reports the current folder with OSC 7),
+// or empty (and logs) if none exists.
 // The PATH and the current directory are never searched.
 std::wstring find_default_shell_command();
 

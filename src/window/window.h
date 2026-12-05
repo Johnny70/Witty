@@ -32,6 +32,8 @@ public:
     virtual void set_alt_sends_escape(bool enabled) = 0;
     virtual void show() = 0;
     virtual void invalidate() = 0;
+    // How often on_tick runs (a timer: about 15 ms is the finest the system gives). Applies at once.
+    virtual void set_tick_milliseconds(unsigned milliseconds) = 0;
     virtual void client_size(int& width, int& height) const = 0;
     // Dots per inch of the monitor the window is on (96 = 100%).
     virtual int dpi() const = 0;

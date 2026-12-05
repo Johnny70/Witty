@@ -35,6 +35,7 @@ add_library(witty_core STATIC
     src/update/sha256.cpp
     src/welcome/welcome_policy.cpp
     src/app/session_store.cpp
+    src/app/last_folder_store.cpp
     src/config/config_loader.cpp
     src/config/config_saver.cpp
     src/text/text_encoding.cpp
@@ -126,6 +127,7 @@ add_library(witty_core STATIC
     src/app/search_state.cpp
     src/app/click_counter.cpp
     src/app/idle_tracker.cpp
+    src/app/tick_rate.cpp
     src/app/mouse_report.cpp
     src/app/remote_executor.cpp
     src/app/remote_replies.cpp
@@ -156,6 +158,7 @@ add_library(witty_core STATIC
     src/session/session_file_reader.cpp
     src/session/osc7_path.cpp
     src/app/application_welcome.cpp
+    src/app/application_last_folder.cpp
     src/welcome/terminal_text.cpp
     src/welcome/pixel_art.cpp
     src/welcome/stat_bars.cpp
@@ -323,6 +326,7 @@ set(WITTY_TESTS
     paths/user_folders_test
     welcome/welcome_policy_test
     app/session_store_test
+    app/last_folder_store_test
     log/log_test
     config/config_parser_test
     config/setting_schema_test
@@ -398,6 +402,7 @@ set(WITTY_TESTS
     render/rain_geometry_test
     app/paste_text_test
     app/idle_tracker_test
+    app/tick_rate_test
     app/terminal_view_test
     app/interaction_test
     app/mouse_report_test

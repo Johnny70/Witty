@@ -24,6 +24,10 @@ public:
     IDWriteTextFormat* bold_italic() const;
     // The format for a bold/italic combination.
     IDWriteTextFormat* format_for(bool is_bold, bool is_italic) const;
+    // Builds a layout of `text` once, so a glyph drawn many times does not pay for text shaping each time.
+    // The layout is as wide and high as the box given and does not wrap. Fails with the DirectWrite HRESULT.
+    HRESULT create_layout(const std::wstring& text, bool is_bold, float width, float height,
+                          Microsoft::WRL::ComPtr<IDWriteTextLayout>& layout) const;
     // Advance of one monospaced character and the line height, in pixels (fractional).
     float cell_width() const;
     float cell_height() const;

@@ -11,12 +11,6 @@
 
 namespace witty {
 
-namespace {
-
-constexpr int kTickMilliseconds = 100;
-
-}  // namespace
-
 SdlWindow::~SdlWindow() {
     if (window_ != nullptr) {
         SDL_DestroyWindow(window_);
@@ -87,14 +81,14 @@ int SdlWindow::run_message_loop() {
     std::uint64_t last_tick = SDL_GetTicks64();
     while (!quit_) {
         SDL_Event event;
-        if (SDL_WaitEventTimeout(&event, kTickMilliseconds) != 0) {
+        if (SDL_WaitEventTimeout(&event, static_cast<int>(tick_milliseconds_)) != 0) {
             handle_event(event);
             while (SDL_PollEvent(&event) != 0) {
                 handle_event(event);
             }
         }
         std::uint64_t now = SDL_GetTicks64();
-        if (now - last_tick >= static_cast<std::uint64_t>(kTickMilliseconds)) {
+        if (now - last_tick >= static_cast<std::uint64_t>(tick_milliseconds_)) {
             last_tick = now;
             if (handlers_.on_tick) {
                 handlers_.on_tick();

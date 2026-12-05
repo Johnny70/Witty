@@ -15,6 +15,7 @@
 #include "render/frame_painter.h"
 #include "render/graphics_device.h"
 #include "render/image_bitmap_cache.h"
+#include "render/rain_painter.h"
 #include "render/renderer.h"
 #include "render/retro_painter.h"
 
@@ -56,6 +57,7 @@ private:
     ImageBitmapCache images_;  // bitmaps of device_, cleared whenever it is dropped
     CrawlPainter crawl_;       // layer and effect of device_, cleared whenever it is dropped
     RetroPainter retro_;       // same for the retro look
+    RainPainter rain_;         // glyph layouts of font_, cleared whenever the font changes
 };
 
 }  // namespace witty

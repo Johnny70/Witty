@@ -35,6 +35,7 @@ int D3dRenderer::rows_for_height(int height_pixels) const {
 bool D3dRenderer::set_font_size(float font_size_pixels) {
     try {
         font_ = DwriteFont(font_size_pixels, font_family_);
+        rain_.clear();
     } catch (const std::runtime_error& error) {
         log_error("renderer", std::string("font change failed, keeping the old font: ") + error.what());
         return false;
@@ -94,7 +95,7 @@ bool D3dRenderer::draw(const SceneView& scene) {
     }
     HRESULT result = paint_with_effect(scene);
     if (SUCCEEDED(result) && scene.screensaver_running) {
-        result = paint_rain(device_->context(), font_, scene.effect_time_ms);
+        result = rain_.paint(device_->context(), font_, scene.effect_time_ms);
     }
     if (FAILED(result)) {
         log_error("renderer", "drawing failed (hresult " + std::to_string(static_cast<long>(result)) +

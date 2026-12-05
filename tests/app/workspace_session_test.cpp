@@ -7,6 +7,7 @@
 #include "app/pump_workspace.h"
 #include "app/workspace.h"
 #include "check.h"
+#include "pty/shell_locator.h"
 
 namespace {
 
@@ -114,11 +115,43 @@ int test_restore_adds_after_existing_tabs_and_activates_the_saved_one() {
     return 0;
 }
 
+int test_active_folder_is_empty_until_the_shell_reports_one() {
+    Fixture fixture;
+    witty::Workspace& workspace = fixture.workspace;
+    CHECK(workspace.active_folder().empty());
+    std::string error;
+    CHECK(workspace.open_tab(error));
+    CHECK(workspace.active_folder().empty());  // cmd.exe sends no OSC 7
+    workspace.stop_all();
+    return 0;
+}
+
+// The whole chain with the real PowerShell command: prompt wrapper -> OSC 7 through ConPTY -> active_folder.
+int test_real_powershell_reports_its_folder() {
+    std::wstring shell = witty::find_default_shell_command();
+    CHECK(!shell.empty());
+    witty::Config config;
+    witty::Workspace workspace(config, shell, [] {});
+    workspace.set_area(witty::Rect{0, 40, 800, 600}, 10.0f, 20.0f);
+    std::string error;
+    CHECK(workspace.open_tab(error, "C:/Windows"));
+    constexpr int kMaxRounds = 30;
+    int round = 0;
+    while (workspace.active_folder().empty() && round < kMaxRounds) {
+        pump_workspace(workspace);
+        ++round;
+    }
+    CHECK(workspace.active_folder() == "C:/Windows");
+    workspace.stop_all();
+    return 0;
+}
+
 }  // namespace
 
 int main() {
     int failures = test_restore_builds_tabs_splits_and_focus() + test_restore_starts_shells_in_the_saved_folder() +
                    test_capture_describes_what_was_restored() +
-                   test_restore_adds_after_existing_tabs_and_activates_the_saved_one();
+                   test_restore_adds_after_existing_tabs_and_activates_the_saved_one() +
+                   test_active_folder_is_empty_until_the_shell_reports_one() + test_real_powershell_reports_its_folder();
     return failures == 0 ? 0 : 1;
 }

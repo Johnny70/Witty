@@ -1524,5 +1524,54 @@
     ],
     "outcome": "Windows 141/141, Linux (WSL) 127/127; https_get checked live against a GitHub release asset on both platforms (two redirects, 200)",
     "note": "Default update_url is now https://github.com/Johnny70/Witty/releases/latest/download/version(-linux).json and the release scripts name .../releases/download/v<version>/<zip>. WinHTTP no longer follows redirects by itself (policy NEVER); both platforms report one hop and http_follow applies the policy (max 5 hops, hosts github.com, objects.githubusercontent.com, release-assets.githubusercontent.com). Installed 1.0.13 still asks ladana.se until a version with this change is published there. No GitHub release of Witty exists yet, so the Witty manifest address itself is untested."
+  },
+  {
+    "ts": "2026-12-05",
+    "task": "Windows installer with Inno Setup; version 1.0.14",
+    "files": [
+      "packaging/witty.iss",
+      "packaging/make-installer.ps1",
+      "packaging/README.md",
+      "src/welcome/welcome_facts.h",
+      ".gitignore"
+    ],
+    "outcome": "dist/Witty-Setup-1.0.14.exe built (2.7 MB); silent install and uninstall in a temp folder left no trace",
+    "note": "Per user, no admin. Checked: files installed, PATH entry, folder menu and Start menu entry created, then all removed and the user PATH identical to before. Not checked: the wizard pages by eye, upgrade over an existing install, running from SmartScreen (unsigned)."
+  },
+  {
+    "ts": "2026-12-05",
+    "task": "Smoother Matrix rain screensaver: 30 pictures a second and cached glyph layouts",
+    "files": [
+      "src/app/tick_rate.*",
+      "src/app/application.{h,cpp}",
+      "src/window/window.h",
+      "src/window/win32_window.{h,cpp}",
+      "src/window/sdl_window.{h,cpp}",
+      "src/render/rain_painter.*",
+      "src/render/dwrite_font.*",
+      "src/render/d3d_renderer.{h,cpp}",
+      "tests/app/tick_rate_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "Windows 142/142, Linux (WSL) 128/128; rain frame at 1400x800 measured 23.8 ms before, 6.1 ms after (plain frame 6.0 ms), Release, hidden window",
+    "note": "Cause 1: the rain was only redrawn on the 100 ms tick, 10 pictures a second, so heads jumped up to two rows. Now the window ticks every 33 ms while the screensaver runs (Window::set_tick_milliseconds). Cause 2: one DrawText per glyph; now one cached IDWriteTextLayout per glyph and DrawTextLayout. Not changed: the Linux CPU rain (also gets the faster tick, its cost at 30 pictures a second is not measured) and the retro look (still 100 ms). Smoothness not judged by eye."
+  },
+  {
+    "ts": "2026-12-05",
+    "task": "Start in the folder the user last stood in",
+    "files": [
+      "src/pty/shell_locator.{h,cpp}",
+      "src/app/last_folder_store.*",
+      "src/app/application_last_folder.cpp",
+      "src/app/application.{h,cpp}",
+      "src/app/workspace.h",
+      "src/app/workspace_session.cpp",
+      "tests/pty/shell_locator_test.cpp",
+      "tests/app/last_folder_store_test.cpp",
+      "tests/app/workspace_session_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "Windows 144/144 (Debug); a real PowerShell started in C:/Windows reports C:/Windows through ConPTY and active_folder returns it",
+    "note": "PowerShell sends no OSC 7 itself, so it is started with -NoExit -Command and a prompt wrapper (after the user's profile) that writes OSC 7 before the original prompt. The focused folder is saved to %APPDATA%/Witty/last_folder.txt whenever it changes (not only at close, so typing exit in the last tab still keeps it). At start it is used unless --cwd is given or restore_session restored tabs. Linux not done: bash and others send no OSC 7 either."
   }
 ]

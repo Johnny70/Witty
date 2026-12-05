@@ -36,6 +36,7 @@ public:
     void set_alt_sends_escape(bool enabled) override;
     void show() override;
     void invalidate() override;
+    void set_tick_milliseconds(unsigned milliseconds) override;
     void client_size(int& width, int& height) const override;
     // Dots per inch of the monitor the window is on (96 = 100%).
     int dpi() const override;

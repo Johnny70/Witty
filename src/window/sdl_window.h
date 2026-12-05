@@ -25,6 +25,7 @@ public:
     void set_alt_sends_escape(bool enabled) override { alt_sends_escape_ = enabled; }
     void show() override;
     void invalidate() override { needs_paint_ = true; }
+    void set_tick_milliseconds(unsigned milliseconds) override { tick_milliseconds_ = milliseconds; }
     void client_size(int& width, int& height) const override;
     int dpi() const override;
     int run_message_loop() override;
@@ -55,6 +56,7 @@ private:
     std::vector<KeyBinding> key_bindings_;
     bool alt_sends_escape_ = true;
     bool needs_paint_ = false;
+    unsigned tick_milliseconds_ = 100;  // until the application asks for another rate
     bool quit_ = false;
     int buttons_down_ = 0;
     std::uint32_t wake_event_type_ = 0;

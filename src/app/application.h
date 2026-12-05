@@ -12,6 +12,7 @@
 
 #include "app/click_counter.h"
 #include "app/idle_tracker.h"
+#include "app/tick_rate.h"
 #include "app/paint_gate.h"
 #include "app/search_state.h"
 #include "app/workspace.h"
@@ -60,6 +61,10 @@ private:
     // The first tab: the welcome screen when the startup_screen setting and the marker file say so, else a plain shell.
     bool open_first_tab(std::string& error);
     void save_session_if_enabled();
+    // Without --cwd the first tab starts in the folder the user last stood in (application_last_folder.cpp).
+    void use_last_folder_as_start();
+    // Saves the folder of the focused pane when it has changed; called on every tick.
+    void remember_last_folder();
     // True when the program in `pane` asked for mouse reports and Shift is not held.
     bool program_wants_mouse(const Pane& pane) const;
     void send_mouse_report(const PlacedPane& placed, MouseButton button, MouseAction action, int x,
@@ -88,6 +93,7 @@ private:
     std::unique_ptr<Window> window_ = create_window();
     Config config_;
     std::string start_directory_;
+    std::string remembered_folder_;  // the folder last written to the last-folder file
     std::unique_ptr<ConfigWatcher> config_watcher_;  // set in run()
     std::unique_ptr<Renderer> renderer_;
     std::unique_ptr<Workspace> workspace_;
@@ -99,6 +105,7 @@ private:
     PaintGate paint_gate_;
     bool paint_held_ = false;      // output arrived while synchronized output held painting back
     IdleTracker idle_;  // starts the Matrix rain after screensaver_minutes without input
+    unsigned tick_milliseconds_ = kIdleTickMilliseconds;  // the rate the window was last told to tick at
     bool cursor_blink_on_ = true;  // current phase for panes with a blinking cursor
     int drag_tab_index_ = -1;  // tab being dragged to a new place, -1 = none
     bool renaming_tab_ = false;

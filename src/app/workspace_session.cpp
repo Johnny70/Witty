@@ -51,6 +51,14 @@ SavedSession Workspace::capture_session() const {
     return session;
 }
 
+std::string Workspace::active_folder() const {
+    if (tabs_.empty()) {
+        return "";
+    }
+    const WorkspaceTab& tab = *tabs_.at(static_cast<size_t>(active_tab_));
+    return folder_from_osc7_path(tab.panes.at(tab.focused_id)->session.screen().host_events().working_directory);
+}
+
 int Workspace::restore_session(const SavedSession& session, std::string& error) {
     int restored = 0;
     for (const SavedTab& saved : session.tabs) {
