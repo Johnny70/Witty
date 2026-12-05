@@ -82,8 +82,9 @@ void Application::on_paint() {
     } else if (search_.active()) {
         scene.bar_prompt = utf16_from_utf8(search_.prompt());
     }
-    if (!renderer_->paint(scene)) {
-        window_->invalidate();  // device was recreated, draw again
+    bool painted = renderer_->paint(scene);
+    if (!painted || (scene.screensaver_running && renderer_->paces_to_display())) {
+        window_->invalidate();  // device was recreated, or the screensaver moves: draw the next picture at the next refresh
     }
 }
 

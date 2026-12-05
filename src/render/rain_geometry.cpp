@@ -39,10 +39,24 @@ RainColumn rain_column(int column) {
     return result;
 }
 
+float rain_head_position(const RainColumn& column, int rows, std::uint64_t time_ms) {
+    // double on purpose: time_ms counts from the start of the computer, and a float cannot tell milliseconds apart
+    // after a few hours (after 6 days it steps by 64 ms, which made the rain move in jumps).
+    double cycle_length = static_cast<double>(rows + column.trail_length);
+    double fallen = static_cast<double>(column.start_share) * cycle_length +
+                    static_cast<double>(column.rows_per_second) * static_cast<double>(time_ms) / 1000.0;
+    return static_cast<float>(std::fmod(fallen, cycle_length));
+}
+
 int rain_head_row(const RainColumn& column, int rows, std::uint64_t time_ms) {
-    float cycle_length = static_cast<float>(rows + column.trail_length);
-    float fallen = column.start_share * cycle_length + column.rows_per_second * static_cast<float>(time_ms) / 1000.0f;
-    return static_cast<int>(std::fmod(fallen, cycle_length));
+    return static_cast<int>(rain_head_position(column, rows, time_ms));
+}
+
+float rain_stream_brightness(int cells_behind_head, int trail_length) {
+    if (cells_behind_head < 0 || cells_behind_head >= trail_length) {
+        return 0.0f;
+    }
+    return 1.0f - static_cast<float>(cells_behind_head) / static_cast<float>(trail_length);
 }
 
 float rain_brightness(int head_row, int row, int trail_length) {

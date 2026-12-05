@@ -8,7 +8,7 @@
 
 namespace witty {
 
-inline constexpr const char* kWittyVersion = "1.0.14";
+inline constexpr const char* kWittyVersion = "1.0.15";
 
 struct WelcomeFacts {
     int columns = 80;                       // width of the terminal the text is made for

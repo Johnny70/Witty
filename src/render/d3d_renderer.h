@@ -41,6 +41,7 @@ public:
     // draw() renders into the back buffer, paint() = draw() + present. Both return false on failure.
     bool draw(const SceneView& scene) override;
     bool paint(const SceneView& scene) override;
+    bool paces_to_display() const override { return true; }  // Present(1, 0)
     bool read_pixel(int x, int y, std::uint32_t& bgra) override;
 
 private:

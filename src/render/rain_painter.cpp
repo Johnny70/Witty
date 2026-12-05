@@ -64,16 +64,23 @@ HRESULT RainPainter::paint(ID2D1DeviceContext* context, const DwriteFont& font, 
     context->FillRectangle(D2D1::RectF(0.0f, 0.0f, size.width, size.height), brush.Get());
     for (int column = 0; column < columns; ++column) {
         RainColumn shape = rain_column(column);
-        int head = rain_head_row(shape, rows, time_ms);
-        int first_row = std::max(head - shape.trail_length + 1, 0);
-        int last_row = std::min(head, rows - 1);
-        for (int row = first_row; row <= last_row; ++row) {
-            IDWriteTextLayout* layout = layout_for(font, rain_glyph(column, row, time_ms));
+        float head_position = rain_head_position(shape, rows, time_ms);
+        // The whole stream falls as one: the glyph k places behind the head is k cells above it, in pixels, not in rows.
+        for (int cells_behind_head = 0; cells_behind_head < shape.trail_length; ++cells_behind_head) {
+            float top = (head_position - static_cast<float>(cells_behind_head)) * cell_height;
+            if (top <= -cell_height) {
+                break;  // this glyph and all further up are above the window
+            }
+            if (top >= size.height) {
+                continue;
+            }
+            IDWriteTextLayout* layout = layout_for(font, rain_glyph(column, cells_behind_head, time_ms));
             if (layout == nullptr) {
                 continue;
             }
-            brush->SetColor(glyph_color(rain_brightness(head, row, shape.trail_length), row == head));
-            context->DrawTextLayout(D2D1::Point2F(column * cell_width, row * cell_height), layout, brush.Get(),
+            float brightness = rain_stream_brightness(cells_behind_head, shape.trail_length);
+            brush->SetColor(glyph_color(brightness, cells_behind_head == 0));
+            context->DrawTextLayout(D2D1::Point2F(column * cell_width, top), layout, brush.Get(),
                                     D2D1_DRAW_TEXT_OPTIONS_NONE);
         }
     }

@@ -1573,5 +1573,26 @@
     ],
     "outcome": "Windows 144/144 (Debug); a real PowerShell started in C:/Windows reports C:/Windows through ConPTY and active_folder returns it",
     "note": "PowerShell sends no OSC 7 itself, so it is started with -NoExit -Command and a prompt wrapper (after the user's profile) that writes OSC 7 before the original prompt. The focused folder is saved to %APPDATA%/Witty/last_folder.txt whenever it changes (not only at close, so typing exit in the last tab still keeps it). At start it is used unless --cwd is given or restore_session restored tabs. Linux not done: bash and others send no OSC 7 either."
+  },
+  {
+    "ts": "2026-12-05",
+    "task": "Screensaver: motion in step with the screen refresh",
+    "files": [
+      "src/render/rain_geometry.{h,cpp}",
+      "src/render/rain_painter.cpp",
+      "src/render/renderer.h",
+      "src/render/d3d_renderer.h",
+      "src/app/application.cpp",
+      "tests/render/rain_geometry_test.cpp"
+    ],
+    "outcome": "Windows Debug tests pass (render and app groups); smoothness not judged by eye",
+    "note": "Real cause (found by recording every presented frame with desktop duplication: pictures every 7 ms, but the head moved only every 65 ms in jumps of 10 px): rain_head_position computed time_ms in float, and time_ms counts from the start of the computer, so after 6 days a float steps by 64 ms. Now double (regression test: head_moves_every_millisecond_after_days_of_uptime). After the fix the head moves 1 px per picture at 144 pictures a second. Earlier steps stay: Cause 1: heads and trails moved a whole row at a time. Now each stream is drawn at the fractional head position (rain_head_position) in pixels and all its glyphs fall with it, so it moves smoothly (first tried only fading cells in place on the grid, which still looked like steps; measured 143 pictures per second with even 7 ms gaps on the 144 Hz screen in a probe). Cause 2: the 33 ms WM_TIMER ticks on a 15.6 ms clock, so pictures came at uneven 31/47 ms. Now, while the screensaver runs on a renderer that waits for vsync (Renderer::paces_to_display, D3D only), each paint asks for the next one, so there is one picture per screen refresh. Linux keeps the 33 ms tick."
+  },
+  {
+    "ts": "2026-12-05",
+    "task": "Version 1.0.15",
+    "files": ["src/welcome/welcome_facts.h"],
+    "outcome": "Release and installer built from this version",
+    "note": "Contains the screensaver fix (double time in rain_head_position, one picture per screen refresh, whole streams falling in pixels). The user judged it much better, not perfect, and chose to stop there."
   }
 ]

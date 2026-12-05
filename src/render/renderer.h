@@ -31,6 +31,9 @@ public:
     // draw() renders into the back buffer, paint() = draw() + present. Both return false on failure.
     virtual bool draw(const SceneView& scene) = 0;
     virtual bool paint(const SceneView& scene) = 0;
+    // True when paint() waits for the screen's next refresh (vsync), so painting again at once gives one picture per
+    // refresh. False: painting again at once would spin the processor.
+    virtual bool paces_to_display() const { return false; }
     // Reads one pixel of the last drawn frame as 0xAARRGGBB. Returns false when it cannot be read.
     virtual bool read_pixel(int x, int y, std::uint32_t& bgra) = 0;
 };
