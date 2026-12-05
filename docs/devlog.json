@@ -1,0 +1,1505 @@
+[
+  {
+    "ts": "2026-10-19",
+    "task": "Phase 1: Windows terminal core (window, ConPTY, VT parser, GDI rendering)",
+    "files": [
+      "CMakeLists.txt",
+      "README.md",
+      "src/**",
+      "tests/**",
+      "docs/**"
+    ],
+    "outcome": "Built with Visual Studio Build Tools 2019 (x64 Debug), no warnings (/W4 /WX). 16/16 ctest targets pass. witty.exe starts PowerShell and shows prompt, UTF-8 input, command output and colors.",
+    "note": "Known gaps: no scrollback, wide/combining characters, mouse, clipboard, window title (OSC) or key repeat of Alt/AltGr combos beyond WM_CHAR. app/application.cpp is untested (interactive). Visual Studio 2022 on this machine lacks the C++ workload, so the 2019 generator is used."
+  },
+  {
+    "ts": "2026-10-19T17:27:42+02:00",
+    "task": "Phase 2: Direct3D 11 + DirectWrite rendering, scrollback, selection, clipboard (GDI renderer removed)",
+    "files": [
+      "CMakeLists.txt",
+      "README.md",
+      "src/**",
+      "tests/**"
+    ],
+    "outcome": "Built with VS Build Tools 2019 (x64 Debug), /W4 /WX, no warnings. 28/28 ctest targets pass. witty.exe shows DirectWrite text, Shift+PageUp scrolls history (verified by screenshot).",
+    "note": "Not verified interactively: mouse selection and clipboard copy/paste (covered by unit tests only). Limits: no soft-wrap rejoin on copy, no wide/combining characters, no mouse reporting to applications, no OSC titles, no autoscroll while dragging outside the window."
+  },
+  {
+    "ts": "2026-10-19T17:50:58+02:00",
+    "task": "Phase 3: tabs, split panes and witty.conf; window.cpp split below 200 lines",
+    "files": [
+      "CMakeLists.txt",
+      "README.md",
+      "src/**",
+      "tests/**"
+    ],
+    "outcome": "Built with VS Build Tools 2019 (x64 Debug), /W4 /WX, no warnings. 35/35 ctest targets pass. witty.exe verified on the secondary monitor with screenshots and real key presses: new tab, tab click, split right/down, focus border, close pane (neighbour grows), closing all panes ends the process; a temporary witty.conf changed window size and font (then removed).",
+    "note": "Bugs found by running it: console output pipe never closes when the shell exits, so Session now watches the process handle; config lines written as 'key = value' were rejected, now accepted (regression test). Not verified: Ctrl+Tab/previous-pane keys by screenshot (unit-tested), mouse text selection in a non-first pane. Limits: tab labels 'Tab N', no OSC titles, no wide chars, no mouse reporting."
+  },
+  {
+    "ts": "2026-10-19T17:05:00+02:00",
+    "task": "Phase 4: Kitty graphics protocol",
+    "files": [
+      "src/vt/graphics/*",
+      "src/vt/parser.cpp",
+      "src/vt/screen.*",
+      "src/render/{painter.h,png_decoder,image_bitmap_cache,image_painter,frame_painter,d3d_renderer}.*",
+      "src/app/{session,workspace,scene_builder}.cpp",
+      "tests/vt/graphics/*",
+      "tests/render/d3d_renderer_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "37/37 ctest pass; images verified on screen on the secondary monitor (RGBA, PNG, chunked+zlib, cleared by cls).",
+    "note": "Found by probing ConPTY: APC strings are deleted, OSC passes through but is forwarded before batched text. Hence OSC 7777 transport with cursor never moved and client-side flush+pause. Standard Kitty clients (icat) cannot work through ConPTY. Not verified visually: z-index ordering against text, scrolling images into scrollback (unit-tested only), PNG via APC path. Limits: direct transmission only, no animation/unicode placeholders."
+  },
+  {
+    "ts": "2026-10-19T17:45:00+02:00",
+    "task": "Phase 5: remote control via named pipe",
+    "files": [
+      "src/remote/*",
+      "src/app/remote_executor.*",
+      "src/app/application.*",
+      "src/ctl/wittyctl.cpp",
+      "tests/remote/*",
+      "tests/app/remote_executor_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "40/40 ctest pass; verified live on the secondary monitor with wittyctl: list, send-text, split-right, new-tab, select-tab, get-text, and error replies for bad commands/ids; exit codes correct.",
+    "note": "Bugs found by testing: FILE_FLAG_FIRST_PIPE_INSTANCE forbids creating the next pipe instance (access denied), and a client reconnecting right after a reply found no free instance, so the next instance is now created before a client is served and clients retry on ERROR_PIPE_BUSY; the wake was posted before the request was queued, now the mailbox notifies after queuing. Not verified: that another Windows user is really refused (ACL is a user-SID-only DACL, REJECT_REMOTE_CLIENTS set), several windows at once beyond --pid selection. Limits: one client at a time, visible screen only, no scrollback read."
+  },
+  {
+    "ts": "2026-10-19T18:50:00+02:00",
+    "task": "Final cleanup of phases 4-5: split oversized files, add missing tests, fix rounding",
+    "files": [
+      "src/vt/graphics/inflate_bit_reader.h",
+      "src/vt/graphics/inflate_bit_reader.cpp",
+      "src/vt/graphics/inflate_raw.cpp",
+      "src/vt/graphics/graphics_reply.h",
+      "src/vt/graphics/graphics_reply.cpp",
+      "src/vt/graphics/graphics_delete.h",
+      "src/vt/graphics/graphics_delete.cpp",
+      "src/vt/graphics/graphics_handler.cpp",
+      "src/app/workspace.cpp",
+      "tests/vt/graphics/*",
+      "tests/vt/parser_graphics_test.cpp",
+      "tests/remote/pipe_security_test.cpp",
+      "tests/render/png_decoder_test.cpp",
+      "tests/render/image_bitmap_cache_test.cpp",
+      "tests/app/remote_executor_test.cpp",
+      "docs/devlog.json",
+      "CMakeLists.txt"
+    ],
+    "outcome": "49/49 ctest pass. Live on the secondary monitor: images drawn, z=-1 image under text, images return when scrolling back with Shift+PageUp, cls removes them.",
+    "note": "graphics_handler.cpp and inflate_raw.cpp were over 200 lines and are split. Added tests for graphics_state, decoder, placement, visible_placements, dynamic-Huffman inflate, parser APC/OSC limits, PNG decode, bitmap cache, pipe ACL (one protected ACE for the current user) and remote close-pane/send-text pane=. Cell pixel size is now rounded with lround. Placeholder devlog timestamps corrected. Not verified: that another Windows user is refused (only the ACL content is tested)."
+  },
+  {
+    "ts": "2026-10-19T19:30:00+02:00",
+    "task": "Survey of the codebase against Kitty and a plan for everything that remains",
+    "files": [
+      "docs/plan.md",
+      "docs/devlog.json"
+    ],
+    "outcome": "Plan written; no code changed. Read src/ READMEs, csi_dispatch, parser, sgr, cell, key_translator, config, window messages.",
+    "note": "Findings: no alternate screen, no application cursor keys, no mouse reporting, no OSC titles, no wide/combining chars, no reflow, Style has only bold/underline/inverse, fixed 96 dpi, few config keys. Based on reading, not on running each feature."
+  },
+  {
+    "ts": "2026-10-19T20:10:00+02:00",
+    "task": "Phase 6.1: alternate screen (private modes 47, 1047, 1048, 1049)",
+    "files": [
+      "src/vt/screen.h",
+      "src/vt/screen.cpp",
+      "src/vt/screen_edit.cpp",
+      "src/vt/screen_alternate.cpp",
+      "src/vt/csi_dispatch.cpp",
+      "src/vt/README.md",
+      "tests/vt/screen_alternate_test.cpp",
+      "CMakeLists.txt",
+      "docs/plan.md",
+      "docs/devlog.json"
+    ],
+    "outcome": "50/50 ctest pass (new vt/screen_alternate_test with 9 cases). Live on the secondary monitor: during ESC[?1049h only the alternate text shows (get-text), after ESC[?1049l the primary lines and BACK ON PRIMARY are back.",
+    "note": "Entering always starts blank, resets the scroll region and swaps images; scrollback is hidden and not fed while active; resize resizes the saved primary grid too. 1049 saves/restores the cursor through the shared DECSC slot. Not tested live: vim/less, resize while alternate, images in alternate."
+  },
+  {
+    "ts": "2026-10-19T20:50:00+02:00",
+    "task": "Phase 6.2 part 1: application cursor keys (DECCKM, private mode ?1)",
+    "files": [
+      "src/vt/screen.h",
+      "src/vt/screen.cpp",
+      "src/vt/csi_dispatch.cpp",
+      "src/window/key_translator.h",
+      "src/window/key_translator.cpp",
+      "src/window/window_events.h",
+      "src/window/window.cpp",
+      "src/app/application.cpp",
+      "src/vt/README.md",
+      "src/window/README.md",
+      "tests/vt/csi_dispatch_test.cpp",
+      "tests/window/key_translator_test.cpp",
+      "docs/plan.md",
+      "docs/devlog.json"
+    ],
+    "outcome": "50/50 ctest pass (3 new test cases: mode on/off on Screen, SS3 for plain cursor keys, CSI kept with modifiers and for other keys).",
+    "note": "translate_virtual_key got an explicit application_cursor_keys parameter; Window asks the app through a handler for the focused pane's mode. Not verified live: a console program behind ConPTY sees the same key event for ESC[A and ESC O A (msvcrt read 'H' in both modes), so the bytes themselves are only covered by unit tests. Remaining 6.2 modes: ?7, ?6, ?12, ?1004, ?2026."
+  },
+  {
+    "ts": "2026-10-19T22:10:00+02:00",
+    "task": "Phase 6.2 rest: autowrap ?7, origin ?6, cursor blink ?12, focus reporting ?1004, synchronized output ?2026",
+    "files": [
+      "src/vt/terminal_modes.h",
+      "src/vt/screen_modes.cpp",
+      "src/vt/screen.h",
+      "src/vt/screen.cpp",
+      "src/vt/csi_dispatch.cpp",
+      "src/app/paint_gate.h",
+      "src/app/paint_gate.cpp",
+      "src/app/cursor_blink.h",
+      "src/app/cursor_blink.cpp",
+      "src/app/application.h",
+      "src/app/application.cpp",
+      "src/app/scene_builder.h",
+      "src/app/scene_builder.cpp",
+      "src/render/frame_painter.h",
+      "src/render/frame_painter.cpp",
+      "src/window/window.cpp",
+      "src/window/window_input.cpp",
+      "src/window/window_events.h",
+      "tests/vt/screen_modes_test.cpp",
+      "tests/app/paint_gate_test.cpp",
+      "tests/app/cursor_blink_test.cpp",
+      "tests/app/scene_builder_test.cpp",
+      "CMakeLists.txt",
+      "src/vt/README.md",
+      "src/app/README.md",
+      "src/window/README.md",
+      "docs/plan.md",
+      "docs/devlog.json"
+    ],
+    "outcome": "53/53 ctest pass. Live on the secondary monitor: with ?12 on the window shows 2 distinct frames out of 8 (cursor blinks).",
+    "note": "window.cpp passed 200 lines so the keyboard methods moved to window_input.cpp. Origin mode affects CUP/HVP/VPA, DECSTBM homing and the DSR 6 report; DECSC does not save it. Synchronized output holds painting for at most 1 s. Focus events are sent for window focus only, not for switching panes, and were not tested live. Synchronized output screenshots were consistent with the hold (text missing early, present later) but not conclusive."
+  },
+  {
+    "ts": "2026-10-19T23:30:00+02:00",
+    "task": "Phase 6.3: tab stops, REP, ESC =/>/c/D/E/H, DECSCUSR, DA2, XTVERSION, DSR variants",
+    "files": [
+      "src/vt/tab_stops.h",
+      "src/vt/tab_stops.cpp",
+      "src/vt/screen_tabs.cpp",
+      "src/vt/screen_reset.cpp",
+      "src/vt/csi_reports.h",
+      "src/vt/csi_reports.cpp",
+      "src/vt/csi_dispatch.cpp",
+      "src/vt/csi_dispatch.h",
+      "src/vt/csi_sequence.h",
+      "src/vt/parser.cpp",
+      "src/vt/parser.h",
+      "src/vt/screen.h",
+      "src/vt/screen.cpp",
+      "src/vt/screen_edit.cpp",
+      "src/vt/screen_modes.cpp",
+      "src/vt/terminal_modes.h",
+      "src/render/cursor_painter.h",
+      "src/render/cursor_painter.cpp",
+      "src/render/frame_painter.cpp",
+      "tests/vt/tab_stops_test.cpp",
+      "tests/vt/screen_tabs_test.cpp",
+      "tests/vt/screen_reset_test.cpp",
+      "tests/vt/csi_reports_test.cpp",
+      "tests/vt/csi_dispatch_test.cpp",
+      "CMakeLists.txt",
+      "src/vt/README.md",
+      "src/render/README.md",
+      "docs/plan.md",
+      "docs/devlog.json"
+    ],
+    "outcome": "57/57 ctest pass. Live on the secondary monitor: DECSCUSR 4 draws an underline cursor and 6 a bar cursor.",
+    "note": "CsiSequence.has_intermediate became intermediate (the byte) so DECSCUSR can be told apart. ESC =/ESC > only store the application_keypad flag; numpad keys are not translated and ConPTY may normalise them anyway. RIS keeps the scrollback. Blinking shapes were covered by the unit tests and the 6.2 blink check, not re-checked live. DA1 still answers as VT101 (?1;0c). frame_painter.cpp and parser.cpp sit at exactly 200 lines."
+  },
+  {
+    "ts": "2026-10-19T23:59:00+02:00",
+    "task": "Phase 6.4: full SGR (italic, dim, strikethrough, blink, hidden, underline styles, underline color, colon forms) and rendering",
+    "files": [
+      "src/vt/cell.h",
+      "src/vt/sgr.h",
+      "src/vt/sgr.cpp",
+      "src/vt/csi_sequence.h",
+      "src/vt/csi_dispatch.cpp",
+      "src/vt/parser.cpp",
+      "src/vt/parser.h",
+      "src/vt/parser_escape.cpp",
+      "src/vt/control_codes.h",
+      "src/render/dwrite_font.h",
+      "src/render/dwrite_font.cpp",
+      "src/render/color_resolver.h",
+      "src/render/color_resolver.cpp",
+      "src/render/cell_resolver.h",
+      "src/render/cell_resolver.cpp",
+      "src/render/decoration_painter.h",
+      "src/render/decoration_painter.cpp",
+      "src/render/frame_painter.cpp",
+      "tests/vt/sgr_test.cpp",
+      "tests/vt/parser_test.cpp",
+      "tests/render/color_resolver_test.cpp",
+      "tests/render/dwrite_font_test.cpp",
+      "CMakeLists.txt",
+      "src/vt/README.md",
+      "src/render/README.md",
+      "docs/plan.md",
+      "docs/devlog.json"
+    ],
+    "outcome": "57/57 ctest pass. Live on the secondary monitor: italic, bold-italic, dim, strikethrough, hidden, single/double/curly/dotted/dashed underline and a red curly underline all render.",
+    "note": "Bug fixed on the way: the parser used to treat ':' like ';', so 4:3 became underline plus italic. Style.underline is now an UnderlineStyle enum instead of a bool. Blink is stored in Style but text does not blink; overline (53) is ignored. Dim mixes the foreground 50% into the background. parser.cpp had to be split (parser_escape.cpp) to stay under 200 lines; frame_painter.cpp lost its row resolution and decoration code to new files. Dotted and dashed underlines are only checked by eye in one screenshot."
+  },
+  {
+    "ts": "2026-10-19",
+    "task": "Phase 6.5: OSC titles, hyperlinks, clipboard, color queries, bell",
+    "files": [
+      "vt/default_colors.h",
+      "vt/host_events.h",
+      "vt/hyperlinks.h/.cpp",
+      "vt/text_sanitizer.h/.cpp",
+      "vt/osc_handler.h/.cpp",
+      "vt/screen_host.cpp",
+      "vt/cell.h",
+      "vt/parser.cpp",
+      "vt/parser_escape.cpp",
+      "app/session.*",
+      "app/workspace.h",
+      "app/workspace_state.cpp",
+      "app/scene_builder.cpp",
+      "app/application.*",
+      "app/application_input.cpp",
+      "app/link_opener.h/.cpp",
+      "render/cell_resolver.cpp",
+      "tests/vt/osc_handler_test.cpp",
+      "tests/vt/hyperlinks_test.cpp",
+      "tests/vt/text_sanitizer_test.cpp",
+      "tests/app/link_opener_test.cpp",
+      "tests/app/session_test.cpp",
+      "tests/app/scene_builder_test.cpp",
+      "tests/render/cell_resolver_test.cpp",
+      "CMakeLists.txt",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "62/62 ctest pass. Live on the secondary monitor (2026-10-20): tab title, dotted link underline and OSC 52 clipboard work. Ctrl+click and the bell flash were not tested live.",
+    "note": "The VT layer only records events (HostEvents); the app drains them. OSC 52 is write only, OSC 1 ignored, OSC 7 stored but unused. Links get a dotted underline and open with Ctrl+click only for http, https and mailto. Tab titles now come from the shell, so scene_builder_test no longer expects the literal label 'Tab 2'."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 6.6: mouse reporting",
+    "files": [
+      "vt/terminal_modes.h",
+      "vt/screen.h",
+      "vt/screen_modes.cpp",
+      "vt/csi_dispatch.cpp",
+      "window/window_events.h",
+      "window/window.cpp",
+      "window/window_mouse.cpp",
+      "app/mouse_report.h/.cpp",
+      "app/application_mouse.cpp",
+      "app/application_input.cpp",
+      "app/application.h",
+      "tests/vt/screen_modes_test.cpp",
+      "tests/app/mouse_report_test.cpp",
+      "tests/window/window_test.cpp",
+      "CMakeLists.txt",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "63/63 ctest pass. Live on the secondary monitor with messages posted to the Witty window: left press/release, right press/release and one wheel notch arrived as SGR reports.",
+    "note": "Also fixed docs of 6.5. Mouse code moved out of window.cpp and application_input.cpp into window_mouse.cpp and application_mouse.cpp. Hover moves are now sent by the window for every mouse move; the application ignores them unless ?1003 is on. Ctrl+Shift+click opens links while a program tracks the mouse."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 6.7: wide and combining characters",
+    "files": [
+      "vt/cell.h",
+      "vt/char_width.h/.cpp",
+      "vt/cell_text.h/.cpp",
+      "vt/screen_text.cpp",
+      "vt/screen.cpp",
+      "vt/screen.h",
+      "vt/screen_edit.cpp",
+      "vt/selection_text.cpp",
+      "app/remote_executor.cpp",
+      "render/cell_resolver.h/.cpp",
+      "render/frame_painter.cpp",
+      "tests/vt/char_width_test.cpp",
+      "tests/vt/screen_wide_test.cpp",
+      "CMakeLists.txt",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "65/65 ctest pass. Live on the secondary monitor: CJK, hiragana, hangul, emoji and combining accents line up on the grid; inverse and underline work on a wide character.",
+    "note": "put_codepoint moved from screen.cpp to screen_text.cpp. The width table is hand written, so rare characters may differ from what ConPTY assumes. Cells now carry wide, continuation and two combining marks."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 6.8: resize with reflow, wrapped flag, copy rejoins wrapped lines",
+    "files": [
+      "vt/cell.h",
+      "vt/screen_text.cpp",
+      "vt/selection_text.cpp",
+      "vt/reflow.h/.cpp",
+      "vt/screen_resize.cpp",
+      "vt/screen.cpp",
+      "vt/screen.h",
+      "vt/scrollback.h/.cpp",
+      "app/terminal_view.h/.cpp",
+      "tests/vt/reflow_test.cpp",
+      "tests/vt/screen_resize_test.cpp",
+      "CMakeLists.txt",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "67/67 ctest pass. Live on the secondary monitor: a 100 character line rewraps when the window is made narrower and returns when widened; the prompt line stays below it.",
+    "note": "resize moved from screen.cpp to screen_resize.cpp. reflow_lines is a pure function over rows. The screen keeps its first row where it went; a cursor on the last row stays on the last row. Screen::reflow_count lets TerminalView drop offset and selection."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 9.1: per-monitor DPI",
+    "files": [
+      "window/dpi_scale.h",
+      "window/window.h/.cpp",
+      "window/window_events.h",
+      "render/d3d_renderer.h/.cpp",
+      "app/application.h/.cpp",
+      "tests/window/dpi_scale_test.cpp",
+      "CMakeLists.txt",
+      "src/window/README.md",
+      "docs/plan.md"
+    ],
+    "outcome": "68/68 ctest pass. Live on the secondary monitor: startup and reflow still work at 96 dpi. A real dpi change was not tested because both monitors are 96 dpi.",
+    "note": "SetProcessDPIAware replaced by per-monitor v2 awareness. D3dRenderer::set_font_size rebuilds the font. Pane gap and tab bar padding are not scaled yet."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 9.2 (part): theme colors in witty.conf",
+    "files": [
+      "theme/theme.h",
+      "theme/hex_color.h/.cpp",
+      "config/theme_settings.h/.cpp",
+      "config/config.h",
+      "config/config_parser.cpp/.h",
+      "vt/palette.*",
+      "vt/sgr.*",
+      "vt/screen.*",
+      "vt/csi_dispatch.cpp",
+      "vt/osc_handler.cpp",
+      "vt/default_colors.h (removed)",
+      "render/color_resolver.*",
+      "render/cell_resolver.cpp",
+      "render/cursor_painter.cpp",
+      "render/frame_painter.*",
+      "render/tab_bar_painter.cpp",
+      "app/session.*",
+      "app/pane.h",
+      "app/workspace.*",
+      "app/scene_builder.cpp",
+      "tests/theme/hex_color_test.cpp",
+      "tests/config/theme_settings_test.cpp",
+      "tests/render/color_resolver_test.cpp",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "70/70 ctest pass. Live on the secondary monitor with a temporary APPDATA: background #102040 and foreground #e0e0a0 were drawn. Keyboard input typed elsewhere reached the test window, so the color1 line was not seen; SGR with a custom palette is covered by unit tests.",
+    "note": "New directory src/theme. Theme is owned by Screen; the renderer reads it from the screen and the scene. Only part of 9.2 is done."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 8.1: split resize, zoom, swap, divider drag",
+    "files": [
+      "layout/split_node.h",
+      "layout/split_layout.h/.cpp",
+      "layout/split_layout_edit.cpp",
+      "app/workspace_layout.cpp",
+      "app/workspace*.h/.cpp",
+      "app/application_input.cpp",
+      "app/application_mouse.cpp",
+      "window/command_translator.cpp",
+      "window/window_events.h",
+      "tests/layout/split_layout_edit_test.cpp",
+      "tests/app/workspace_test.cpp",
+      "tests/window/command_translator_test.cpp",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest all pass. Not tested live (user asked for no more live tests).",
+    "note": "Each split node has a ratio (10%-90%). Dividers get ids in preorder. Rotate panes and a resize cursor were left out."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 8.2: tab close button, reorder, rename, pane to new tab, new window",
+    "files": [
+      "layout/tab_bar_geometry.h",
+      "app/workspace_tabs.cpp",
+      "app/new_window.h/.cpp",
+      "app/workspace*.h",
+      "app/application*.cpp/.h",
+      "render/tab_bar_painter.cpp",
+      "window/command_translator.cpp",
+      "window/window_events.h",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest all pass. Not tested live.",
+    "note": "Rename edits the label in the tab bar. Moving a pane to an existing tab and remote commands were left out."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 8.5: scrollback search, prompt jumps, word/line/rectangle selection, URL detection",
+    "files": [
+      "find/*",
+      "vt/screen_prompts.cpp",
+      "vt/selection.*",
+      "vt/selection_text.cpp",
+      "vt/osc_handler.cpp",
+      "app/search_state.*",
+      "app/click_counter.*",
+      "app/interaction.*",
+      "app/terminal_view.*",
+      "app/application*.cpp/.h",
+      "render/tab_bar_painter.cpp",
+      "window/*",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest 73/73 pass. Not tested live.",
+    "note": "Search and rename show their prompt over the whole tab bar (SceneView::bar_prompt). Selection::select_range makes a one-cell match visible. Scrollback in a pager is not done."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 7.1: Kitty keyboard protocol",
+    "files": [
+      "vt/keyboard_flags.*",
+      "vt/csi_keyboard.*",
+      "vt/screen*.cpp/.h",
+      "vt/csi_dispatch.cpp",
+      "window/kitty_key_encoder.*",
+      "window/kitty_key_map.*",
+      "window/window_input.cpp",
+      "window/window.*",
+      "app/application.cpp",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest 75/75 pass. Not tested live.",
+    "note": "Encoder is pure and tested; the Win32 mapping (kitty_key_map) is not unit tested because it reads live keyboard state."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Phase 7.4: remote control parity (ls, set-title, focus-pane, close-tab, resize-pane, launch, send-key, get-text extents)",
+    "files": [
+      "remote/remote_request.*",
+      "remote/remote_arguments.*",
+      "remote/text_escapes.*",
+      "app/remote_executor.cpp",
+      "app/remote_replies.*",
+      "app/remote_keys.*",
+      "app/pane_text.*",
+      "app/workspace_by_id.cpp",
+      "layout/split_layout_shape.cpp",
+      "ctl/wittyctl.cpp",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest 78/78 pass. Not tested live.",
+    "note": "Each command now accepts only its own arguments (list pane=N is rejected where it used to be ignored)."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan 7.2, 7.3, 7.5: graphics file media and delete variants, OSC 66, wittyctl icat",
+    "files": [
+      "vt/graphics/file_reader.h",
+      "vt/graphics/graphics_handler.cpp",
+      "vt/graphics/graphics_decoder.*",
+      "vt/graphics/graphics_delete.*",
+      "vt/graphics/graphics_state.*",
+      "vt/screen.*",
+      "app/graphics_path_policy.*",
+      "app/graphics_file_reader.*",
+      "app/session.cpp",
+      "vt/osc_text_sizing.*",
+      "vt/osc_handler.cpp",
+      "ctl/icat_encoder.*",
+      "ctl/wittyctl.cpp",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest 81/81 pass. Not tested live.",
+    "note": "File reading is whitelisted (temp dir, user profile) and checks the final path after links. OSC 66 only reserves cells; nothing is drawn larger."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan 8.3 and 8.4: layouts, session files, launch cwd",
+    "files": [
+      "layout/split_layout_arrange.cpp",
+      "layout/split_layout_shape.cpp",
+      "session/*",
+      "text/percent_codec.*",
+      "app/start_directory.*",
+      "app/workspace_session.cpp",
+      "app/session_store.*",
+      "app/application.cpp",
+      "app/workspace*.cpp",
+      "pty/conpty.*",
+      "app/session.*",
+      "remote/remote_arguments.*",
+      "remote/remote_request.*",
+      "app/remote_executor.cpp",
+      "config/config_parser.cpp",
+      "window/command_translator.cpp",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest 89/89 pass. Not tested live.",
+    "note": "Session restore is off by default. Folders come from OSC 7 only. cwd paths are checked (plain drive path, existing folder) before a shell starts there."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan 9.2: cursor and selection colors, cursor shape and blink, padding, map key bindings",
+    "files": [
+      "theme/theme.h",
+      "config/theme_settings.*",
+      "config/config.h",
+      "config/config_parser.cpp",
+      "render/cell_resolver.cpp",
+      "render/cursor_painter.cpp",
+      "vt/screen*.{h,cpp}",
+      "vt/csi_dispatch.cpp",
+      "app/session.*",
+      "app/workspace.cpp",
+      "app/workspace_area.*",
+      "app/application.cpp",
+      "window/key_binding*",
+      "window/command_translator.*",
+      "window/window.*",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest 91/91 pass. Not tested live.",
+    "note": "DECSCUSR 0 now means the configured cursor. Not done: opacity, tab bar style, font fallback, ligatures. Config is read at start only (live reload is 9.3)."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan 9.3: built-in themes and live config reload",
+    "files": [
+      "theme/builtin_themes.*",
+      "config/config_parser.cpp",
+      "config/config_watcher.*",
+      "config/live_settings.*",
+      "app/workspace.*",
+      "app/application.*",
+      "tests",
+      "READMEs",
+      "docs/plan.md"
+    ],
+    "outcome": "ctest 94/94 pass. Not tested live.",
+    "note": "Reload applies theme, cursor, padding and map lines; font, scrollback, window size and restore_session need a restart."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan 9.4: Alt-as-Meta, AltGr, paste confirmation",
+    "files": [
+      "window/alt_meta.*",
+      "window/window_input.cpp",
+      "window/key_translator.*",
+      "app/paste_confirmation.*",
+      "config",
+      "tests",
+      "READMEs"
+    ],
+    "outcome": "ctest 99/99 pass. Not tested live.",
+    "note": "Real IME and AltGr keyboards not tried."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan 9.5: row ring buffer and witty_bench",
+    "files": [
+      "vt/screen*.{h,cpp}",
+      "bench/witty_bench.cpp",
+      "tests/vt/screen_test.cpp"
+    ],
+    "outcome": "ctest 99/99 pass. Release bench about 15.8 MB/s (was 3.1).",
+    "note": "Dirty-row rendering, idle CPU and startup time not done or measured."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan 9.6: --cwd and packaging scripts",
+    "files": [
+      "app/command_line.*",
+      "main.cpp",
+      "app/application.*",
+      "packaging/*",
+      "tests/app/command_line_test.cpp"
+    ],
+    "outcome": "ctest 99/99 pass. Scripts not run.",
+    "note": "No MSI/MSIX, default-terminal registration or signing."
+  },
+  {
+    "ts": "2026-10-20",
+    "task": "Plan phase 10: fuzz tests and crash logging",
+    "files": [
+      "tests/fuzz_bytes.h",
+      "tests/vt/fuzz_parser_test.cpp",
+      "tests/vt/graphics/fuzz_graphics_test.cpp",
+      "log/crash_handler.*",
+      "main.cpp"
+    ],
+    "outcome": "ctest 100/100 pass. Not tested live.",
+    "note": "Not done: resize under flood, shell exit codes, other-user pipe check, several windows at once."
+  },
+  {
+    "ts": "2026-10-21",
+    "task": "Live check of --cwd, resize under flood, two windows, shell exit",
+    "files": [],
+    "outcome": "All four behaved as expected on the secondary screen.",
+    "note": "Not checked: other-user pipe refusal, IME/AltGr, install scripts, shell exit-code logging (not implemented)."
+  },
+  {
+    "ts": "2026-10-21",
+    "task": "Live check of packaging, startup, idle CPU and Alt-as-Meta",
+    "files": [
+      "docs/plan.md"
+    ],
+    "outcome": "Zip, install, --cwd with a space, uninstall, Alt+x all worked; startup 0.6 s, idle CPU 0.3%.",
+    "note": "Not checked: multi-line paste dialog (uses the clipboard), IME, AltGr keyboard, crash log, other-user pipe."
+  },
+  {
+    "ts": "2026-10-22",
+    "task": "Live try of the multi-line paste dialog",
+    "files": [
+      "docs/plan.md"
+    ],
+    "outcome": "Single-line paste works live; the dialog itself was not seen.",
+    "note": "User clipboard text was saved and put back each run."
+  },
+  {
+    "ts": "2026-11-25",
+    "task": "Settings window step 1-2: setting table, shared line syntax, text editor for witty.conf",
+    "files": [
+      "src/config/setting_schema.*",
+      "src/config/setting_validation.*",
+      "src/config/config_line.*",
+      "src/config/config_text_edit.*",
+      "src/config/config_parser.cpp",
+      "src/config/theme_settings.*",
+      "tests/config/setting_schema_test.cpp",
+      "tests/config/config_text_edit_test.cpp",
+      "tests/config/theme_settings_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "ctest 102/102 pass. The parser now takes ranges and choices from the table; is_theme_key removed (the table lists the color keys). Not run live.",
+    "note": "Error texts for theme and cursor_shape changed to the generic choice message. Not done: the Win32 settings window, `map` binding editor, writing the file to disk."
+  },
+  {
+    "ts": "2026-11-25",
+    "task": "Settings window: Win32 window over the setting table (search, categories, list, editor, color picker, reset), Ctrl+Shift+S and --settings",
+    "files": [
+      "src/settings_ui/*",
+      "src/config/settings_view.*",
+      "src/config/config_saver.*",
+      "src/config/theme_settings.*",
+      "src/theme/hex_color.*",
+      "src/app/command_line.*",
+      "src/app/new_window.*",
+      "src/app/application_input.cpp",
+      "src/window/window_events.h",
+      "src/window/key_binding_commands.h",
+      "src/window/command_translator.cpp",
+      "src/main.cpp",
+      "tests/config/settings_view_test.cpp",
+      "tests/config/config_saver_test.cpp",
+      "tests/settings_ui/settings_window_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "ctest 105/105 pass; the window test uses a hidden window and a temporary witty.conf. The window was NOT looked at on screen.",
+    "note": "New command open_settings (Ctrl+Shift+S, can be remapped); opens a separate process. Not done: map shortcut editor, spin buttons on numbers, list column widths do not rescale on a dpi change, visual check on the secondary screen."
+  },
+  {
+    "ts": "2026-11-25T12:00:00+01:00",
+    "task": "Remove limits: several pipe clients at once, images follow scroll regions, X/Y cell offsets",
+    "files": [
+      "src/remote/pipe_server.h",
+      "src/remote/pipe_server.cpp",
+      "src/ctl/wittyctl.cpp",
+      "src/vt/screen.h",
+      "src/vt/screen_edit.cpp",
+      "src/vt/graphics/graphics_state.h",
+      "src/vt/graphics/graphics_state.cpp",
+      "src/vt/graphics/graphics_command.*",
+      "src/vt/graphics/graphics_placement.cpp",
+      "src/vt/graphics/image.h",
+      "src/vt/graphics/visible_placements.*",
+      "src/render/image_painter.cpp",
+      "tests/remote/pipe_server_test.cpp",
+      "tests/vt/graphics/graphics_region_test.cpp",
+      "tests/vt/graphics/graphics_placement_test.cpp",
+      "CMakeLists.txt",
+      "README.md"
+    ],
+    "outcome": "ctest 106/106 pass. Not run live: no GUI window was started this time.",
+    "note": "Pipe server: each client has its own thread (max 8, the ninth gets an error reply); clients retry ERROR_PIPE_BUSY up to 20 times because only one instance listens at a time. Images: Screen::move_images_with_rows adjusts anchors for scroll regions, reverse index, insert/delete lines and the alternate screen (images leaving a region are deleted). X/Y offsets are drawn by ImagePainter, not looked at on screen. Still missing: animation, unicode placeholders, a real test that another Windows user is refused."
+  },
+  {
+    "ts": "2026-11-26T11:30:00+01:00",
+    "task": "Application icon for witty.exe and its windows",
+    "files": [
+      "img/witty.ico",
+      "src/resources/witty.rc",
+      "src/resources/README.md",
+      "src/window/app_icon.h",
+      "src/window/window_class.cpp",
+      "src/settings_ui/settings_window.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "Build ok; the icon extracted from build/Debug/witty.exe shows the bubble. Not looked at in a live window.",
+    "note": "img/witty.ico made from the PNG in img/ (16-256 px). Linked only into witty.exe; the terminal and settings window classes load it, tests and wittyctl get nullptr."
+  },
+  {
+    "ts": "2026-11-27T12:00:00+01:00",
+    "task": "Welcome screen: logo, pixel title, features, info box, CPU/RAM/GPU bars; first run only, setting, quick recreate",
+    "files": [
+      "src/welcome/",
+      "src/ctl/welcome_screen.cpp",
+      "src/ctl/console_output.cpp",
+      "src/ctl/logo_resource.cpp",
+      "src/ctl/icat_encoder.cpp",
+      "src/ctl/wittyctl.cpp",
+      "src/app/welcome_command.cpp",
+      "src/app/application_welcome.cpp",
+      "src/app/workspace.cpp",
+      "src/app/application_input.cpp",
+      "src/app/remote_executor.cpp",
+      "src/remote/remote_request.cpp",
+      "src/config/",
+      "src/window/command_translator.cpp",
+      "src/resources/wittyctl.rc",
+      "img/witty-logo.png",
+      "tests/welcome/",
+      "tests/app/welcome_command_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "Build ok; ctest 113/113. Text layout checked headless through Parser+Screen at 110, 80 and 45 columns; wittyctl welcome ran headless with exit 0. Not looked at in a live window.",
+    "note": "The banner is printed by wittyctl inside the pane (cmd /c wittyctl welcome & shell) so ConPTY stays in sync. Setting startup_screen first_time/always/never (restart needed); marker %APPDATA%\\Witty\\welcome-shown; Ctrl+Shift+F1 and remote show-welcome open it again. Stats are a snapshot at print time; GPU may show n/a. Logo is the app icon bubble."
+  },
+  {
+    "ts": "2026-11-27T23:30:00+01:00",
+    "task": "Welcome screen in witty.exe alone (--welcome), pixel-art cat logo, code line count, live CPU/RAM/GPU bars",
+    "files": [
+      "src/main.cpp",
+      "src/app/command_line.*",
+      "src/app/welcome_command.*",
+      "src/resources/witty.rc",
+      "src/resources/wittyctl.rc",
+      "img/witty-cat.png",
+      "tools/make_cat_logo.py",
+      "src/welcome/welcome_text.*",
+      "src/welcome/welcome_usage.*",
+      "src/welcome/welcome_facts.h",
+      "src/ctl/welcome_screen.*",
+      "src/ctl/key_watcher.*",
+      "src/ctl/console_output.*",
+      "CMakeLists.txt",
+      "tests/welcome/",
+      "tests/app/welcome_command_test.cpp"
+    ],
+    "outcome": "Build ok; ctest 114/114. Seen live on the secondary monitor with only witty.exe in its folder: cat logo, code line, bars changing (CPU 2% to 4%) and the prompt appearing after about 4 s. Release build not run.",
+    "note": "The first tab starts cmd /c start /wait witty.exe --welcome & shell, so no second file is needed. The bars are redrawn with relative cursor moves for 4 s or until a key is pressed (peeked, not taken). Code lines are counted by CMake at configure time."
+  },
+  {
+    "ts": "2026-11-27T23:30:00",
+    "task": "Right-click context menu (Copy, Paste, Find, New tab, Split, Welcome screen, Settings)",
+    "files": [
+      "src/window/context_menu.h",
+      "src/window/context_menu.cpp",
+      "src/app/application_context_menu.cpp",
+      "src/app/application.h",
+      "src/app/application_mouse.cpp",
+      "tests/window/context_menu_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "ctest 115/115; live on the secondary monitor: right click shows the menu, Settings starts the settings window",
+    "note": "A right click opens the menu only when the program has not asked for mouse reporting (Shift hands the mouse back to the terminal). Release build not rebuilt in this entry."
+  },
+  {
+    "ts": "2026-11-27T23:59:00",
+    "task": "Self-update: update_url setting, check at start, Yes/No question, verified download, exe swap, restart",
+    "files": [
+      "src/update/",
+      "src/app/application_update.cpp",
+      "src/app/application.h",
+      "src/app/application.cpp",
+      "src/config/config.h",
+      "src/config/config_parser.cpp",
+      "src/config/setting_schema.cpp",
+      "src/config/setting_validation.cpp",
+      "tests/update/",
+      "tests/config/config_parser_test.cpp",
+      "tools/make_update_manifest.ps1",
+      "CMakeLists.txt"
+    ],
+    "outcome": "ctest 121/121; WinHTTP+TLS verified live against a public https address (404 logged); install/prompt not run against a real server",
+    "note": "Manifest {version,url,sha256}; https only, download on the manifest host, SHA-256 must match, MZ header checked; the running exe is renamed to .old and the new one moved in; the .old file is removed at the next start. update_url is empty by default (no check)."
+  },
+  {
+    "ts": "2026-11-28T09:30:00",
+    "task": "Welcome screen: CPU/RAM/GPU bars update only while they are on screen, the shell is usable at once",
+    "files": [
+      "src/ctl/live_usage.h",
+      "src/ctl/live_usage.cpp",
+      "src/ctl/usage_locator.h",
+      "src/ctl/usage_locator.cpp",
+      "src/ctl/welcome_screen.h",
+      "src/ctl/welcome_screen.cpp",
+      "src/ctl/wittyctl.cpp",
+      "src/main.cpp",
+      "src/app/command_line.h",
+      "src/app/command_line.cpp",
+      "src/welcome/welcome_usage.h",
+      "src/welcome/welcome_usage.cpp",
+      "tests/app/command_line_test.cpp",
+      "tests/welcome/welcome_usage_test.cpp",
+      "src/ctl/README.md",
+      "src/welcome/README.md"
+    ],
+    "outcome": "ctest 121/121; live on the secondary monitor: bars follow load while the shell works, after 1..60 the text is not overwritten and the helper process ends",
+    "note": "After printing, witty.exe starts 'witty.exe --welcome-live <shell pid>' and exits; the helper attaches to the console, finds the bars with ReadConsoleOutputCharacter, rewrites them atomically (ESC7 CUP .. ESC8) and ends when they are gone or the shell ended. The row is looked up after the measurement, just before writing (a stale row once wrote over scrolled text). Replaces the key-press design and removes ctl/key_watcher."
+  },
+  {
+    "ts": "2026-11-28T10:30:00",
+    "task": "Self-update downloads witty.zip instead of witty.exe; version 1.0.1",
+    "files": [
+      "src/update/zip_reader.h",
+      "src/update/zip_reader.cpp",
+      "src/update/update_steps.h",
+      "src/update/update_steps.cpp",
+      "src/welcome/welcome_facts.h",
+      "tools/make_update_manifest.ps1",
+      "tests/update/zip_reader_test.cpp",
+      "tests/update/stored_zip.h",
+      "tests/update/update_steps_test.cpp",
+      "tests/welcome/welcome_text_test.cpp",
+      "CMakeLists.txt",
+      "src/update/README.md",
+      "tools/README.md",
+      "tests/update/README.md"
+    ],
+    "outcome": "ctest 122/122; the zip made by tools/make_update_manifest.ps1 (.NET, deflate) unpacks to a byte-identical witty.exe in a one-off check; Release rebuilt as 1.0.1",
+    "note": "Manifest url now points at witty.zip and sha256 is the hash of the zip. zip_reader takes only the single entry witty.exe (stored/deflate, no zip64/encryption, size limit, CRC-32, name must be unique) and reuses vt/graphics/inflate_raw. The script writes witty.zip and version.json. Welcome text test now reads kWittyVersion."
+  },
+  {
+    "ts": "2026-11-28T11:15:00",
+    "task": "Update check on by default against https://ladana.se/witty/version.json; release script needs no arguments",
+    "files": [
+      "src/config/config.h",
+      "src/config/config_parser.cpp",
+      "src/config/setting_schema.cpp",
+      "src/app/application_update.cpp",
+      "src/app/application.h",
+      "tools/make_update_manifest.ps1",
+      "tests/config/config_parser_test.cpp",
+      "tests/config/setting_schema_test.cpp",
+      "src/config/README.md",
+      "src/update/README.md",
+      "tools/README.md"
+    ],
+    "outcome": "ctest 122/122; the script with no arguments wrote build/upload/witty.zip and version.json (version 1.0.1 read from kWittyVersion, url https://ladana.se/witty/witty.zip)",
+    "note": "New setting check_for_updates (default true) switches the check off; update_url defaults to kDefaultUpdateUrl. Not run against the real server yet."
+  },
+  {
+    "ts": "2026-11-28T12:30:00",
+    "task": "Nine new themes that set every color (incl. cursor and selection) and a tab bar that follows the theme",
+    "files": [
+      "src/theme/theme_palettes.h",
+      "src/theme/classic_themes.cpp",
+      "src/theme/showcase_themes.cpp",
+      "src/theme/builtin_themes.cpp",
+      "src/theme/builtin_themes.h",
+      "src/theme/tab_bar_colors.h",
+      "src/theme/tab_bar_colors.cpp",
+      "src/render/tab_bar_painter.cpp",
+      "tests/theme/builtin_themes_test.cpp",
+      "tests/theme/tab_bar_colors_test.cpp",
+      "tests/render/d3d_renderer_test.cpp",
+      "CMakeLists.txt",
+      "src/theme/README.md",
+      "src/config/README.md",
+      "README.md"
+    ],
+    "outcome": "ctest 123/123; looked at eight themes live on the secondary monitor with a colour demo script: text, 16 colors, truecolor, cursor and tab bar all fit",
+    "note": "New: tokyo-night, catppuccin-mocha, nord, rose-pine, one-dark, witty-neon, witty-sunset, matrix, paper-light. Tests check contrast (text 6.5:1, selection 4.5:1, cursor 4.5:1, ANSI colors 3:1). The tab bar was fixed grey and unreadable on light themes; now mixed from the theme colors. Default tab bar pixel changed from 0x1F1F1F to 0x1B1B1B."
+  },
+  {
+    "ts": "2026-11-28T13:15:00",
+    "task": "Theme gallery in the settings window (cards with preview) and own themes as files in the themes folder",
+    "files": [
+      "src/config/custom_themes.h",
+      "src/config/custom_themes.cpp",
+      "src/config/theme_catalog.h",
+      "src/config/theme_catalog.cpp",
+      "src/config/config_parser.h",
+      "src/config/config_parser.cpp",
+      "src/config/config_loader.h",
+      "src/config/config_loader.cpp",
+      "src/config/setting_schema.h",
+      "src/config/setting_schema.cpp",
+      "src/config/settings_view.h",
+      "src/config/settings_view.cpp",
+      "src/settings_ui/theme_gallery.h",
+      "src/settings_ui/theme_gallery.cpp",
+      "src/settings_ui/theme_card.h",
+      "src/settings_ui/theme_card.cpp",
+      "src/settings_ui/settings_state.h",
+      "src/settings_ui/settings_layout.cpp",
+      "src/settings_ui/settings_list.cpp",
+      "src/settings_ui/settings_editor.cpp",
+      "src/settings_ui/settings_window.cpp",
+      "tests/config/custom_themes_test.cpp",
+      "tests/settings_ui/theme_card_test.cpp",
+      "tests/settings_ui/settings_window_test.cpp",
+      "CMakeLists.txt",
+      "README.md",
+      "src/config/README.md",
+      "src/settings_ui/README.md",
+      "tests/config/README.md",
+      "tests/settings_ui/README.md"
+    ],
+    "outcome": "ctest 125/125; the settings window opened on the secondary monitor: gallery with 14 cards incl. a custom theme, a mouse click on a card wrote 'theme dracula' to a temporary witty.conf and the card showed the frame and 'In use'",
+    "note": "The theme setting is now a text value (any built-in name or a file name in the themes folder; unknown names are an issue that lists the known ones). Own themes: max 64 files, 8 KiB each, names as for the setting, built-in names cannot be shadowed. Running Witty windows pick up a new theme file only when witty.conf is saved. settings_window.cpp (255) and settings_editor.cpp (240) were already over 200 lines."
+  },
+  {
+    "ts": "2026-11-28T14:30:00",
+    "task": "Star Wars theme with opening-crawl perspective",
+    "files": [
+      "src/theme/theme.h",
+      "src/theme/showcase_themes.cpp",
+      "src/render/crawl_geometry.h",
+      "src/render/crawl_geometry.cpp",
+      "src/render/crawl_painter.h",
+      "src/render/crawl_painter.cpp",
+      "src/render/frame_painter.h",
+      "src/render/frame_painter.cpp",
+      "src/render/d3d_renderer.h",
+      "src/render/d3d_renderer.cpp",
+      "tests/render/crawl_geometry_test.cpp",
+      "tests/render/d3d_renderer_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "126 tests pass; checked live on the secondary monitor",
+    "note": "Theme::crawl draws panes to a layer and tilts it with CLSID_D2D13DTransform. Known limits: mouse selection is not corrected for the tilt, custom themes cannot enable crawl, text on the top rows fades."
+  },
+  {
+    "ts": "2026-11-28T15:10:00",
+    "task": "Retro CRT themes retro-green and retro-amber; crawl keeps the typing line in front; Theme::effect replaces Theme::crawl",
+    "files": [
+      "src/theme/theme.h",
+      "src/theme/showcase_themes.cpp",
+      "src/render/render_layer.h",
+      "src/render/render_layer.cpp",
+      "src/render/retro_motion.h",
+      "src/render/retro_motion.cpp",
+      "src/render/retro_painter.h",
+      "src/render/retro_painter.cpp",
+      "src/render/crawl_painter.h",
+      "src/render/crawl_painter.cpp",
+      "src/render/d3d_renderer.h",
+      "src/render/d3d_renderer.cpp",
+      "src/app/application.cpp",
+      "tests/render/retro_motion_test.cpp",
+      "tests/render/d3d_renderer_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "127 tests pass; both themes checked live on the secondary monitor",
+    "note": "Retro repaints on every 100 ms tick (wobble, flicker, rolling band from SceneView::effect_time_ms). No barrel distortion, only vignette. Mouse selection is not corrected for the effects."
+  },
+  {
+    "ts": "2026-11-28T14:06:03",
+    "task": "Matrix rain screensaver in the terminal window (screensaver_minutes), version 1.0.5",
+    "files": [
+      "src/render/rain_geometry.h",
+      "src/render/rain_geometry.cpp",
+      "src/render/rain_painter.h",
+      "src/render/rain_painter.cpp",
+      "src/app/idle_tracker.h",
+      "src/app/idle_tracker.cpp",
+      "src/app/application.cpp",
+      "src/app/application_input.cpp",
+      "src/app/application_mouse.cpp",
+      "src/render/d3d_renderer.cpp",
+      "src/render/frame_painter.h",
+      "src/config/config.h",
+      "src/config/setting_schema.cpp",
+      "tests/render/rain_geometry_test.cpp",
+      "tests/app/idle_tracker_test.cpp",
+      "tests/render/d3d_renderer_test.cpp",
+      "CMakeLists.txt"
+    ],
+    "outcome": "129 tests pass; not yet looked at live",
+    "note": "Off by default (screensaver_minutes 0). Rain is painted over the finished frame at the 100 ms tick; any key, command, mouse event or wheel wakes it and is swallowed."
+  },
+  {
+    "ts": "2026-11-28T14:14:13",
+    "task": "Classic computer themes: commodore-64, vic-20, zx-spectrum, altair-8800, abc-80, ms-dos, amiga-workbench, classic-mac; version 1.0.6",
+    "files": [
+      "src/theme/showcase_themes.cpp",
+      "src/theme/builtin_themes.h",
+      "src/config/README.md",
+      "README.md",
+      "src/welcome/welcome_facts.h"
+    ],
+    "outcome": "129 tests pass (readability tests for every theme included)",
+    "note": "Colors are inspired by the machines, adjusted to the readability limits of the theme tests (so the C64 blue is darker and lighter than the real one). No screen effects."
+  },
+  {
+    "ts": "2026-11-28T14:21:09",
+    "task": "Classic computer themes look like the machines: screen border and calm CRT look; version 1.0.7",
+    "files": [
+      "src/theme/theme.h",
+      "src/theme/showcase_themes.cpp",
+      "src/render/frame_painter.cpp",
+      "src/render/retro_painter.cpp",
+      "src/render/d3d_renderer.cpp",
+      "src/app/workspace_area.h",
+      "src/app/workspace_area.cpp",
+      "src/app/application.cpp",
+      "tests/app/workspace_area_test.cpp",
+      "tests/render/d3d_renderer_test.cpp"
+    ],
+    "outcome": "129 tests pass; not looked at live",
+    "note": "Border (C64, VIC-20, Spectrum, Altair, ABC-80, Mac) and ScreenEffect::Crt (C64, VIC-20, Spectrum, ABC-80, MS-DOS, Amiga). Mouse is not corrected for the retro/crt picture. Fonts are not changed."
+  },
+  {
+    "ts": "2026-11-28",
+    "task": "Portal theme: ScreenEffect::Portal with orange portal at the top and blue at the bottom; version 1.0.8",
+    "files": [
+      "src/theme/theme.h",
+      "src/theme/showcase_themes.cpp",
+      "src/render/portal_painter.h",
+      "src/render/portal_painter.cpp",
+      "src/render/d3d_renderer.h",
+      "src/render/d3d_renderer.cpp",
+      "src/app/application.cpp",
+      "CMakeLists.txt",
+      "tests/render/d3d_renderer_test.cpp"
+    ],
+    "outcome": "all tests pass; not looked at live",
+    "note": "Top 28% of the screen is tinted orange and fades out, bottom 28% is tinted blue; rims pulse with the effect clock. Mouse is not affected (the picture is not moved)."
+  },
+  {
+    "ts": "2026-11-28",
+    "task": "Users can set the look of a theme: screen_effect, effect_strength, border_percent, border_color (witty.conf and theme files); version 1.0.9",
+    "files": [
+      "src/theme/theme.h",
+      "src/config/config.h",
+      "src/config/theme_settings.h",
+      "src/config/theme_settings.cpp",
+      "src/config/setting_schema.cpp",
+      "src/config/custom_themes.cpp",
+      "src/config/settings_view.cpp",
+      "src/render/crawl_geometry.cpp",
+      "src/render/crawl_painter.cpp",
+      "src/render/retro_painter.cpp",
+      "src/render/portal_painter.cpp",
+      "tests/config/theme_settings_test.cpp",
+      "tests/config/custom_themes_test.cpp",
+      "tests/config/setting_schema_test.cpp",
+      "tests/render/crawl_geometry_test.cpp"
+    ],
+    "outcome": "129 tests pass; not looked at live",
+    "note": "effect_strength scales the crawl tilt (far edge stays at 5 %), the Retro/Crt scanline and vignette alpha and the Portal zone size. Not user-settable: fonts, glow radius, portal shape, rain."
+  },
+  {
+    "ts": "2026-11-28",
+    "task": "Portal: text in the top and bottom zones gets the full orange/blue tint, top lines vanish into the background; version 1.0.10",
+    "files": [
+      "src/render/portal_painter.cpp",
+      "tests/render/d3d_renderer_test.cpp",
+      "src/welcome/welcome_facts.h"
+    ],
+    "outcome": "129 tests pass; not looked at live",
+    "note": "Before, the tint was only blended in (about half strength) and was hardly visible. Regression test: a white cell in the top zone is orange."
+  },
+  {
+    "ts": "2026-11-28",
+    "task": "Portal: text-free bands at top and bottom for the portals; each typed letter flies out of the blue portal; version 1.0.11",
+    "files": [
+      "src/render/portal_geometry.h",
+      "src/render/portal_letters.h",
+      "src/render/portal_letters.cpp",
+      "src/render/portal_painter.cpp",
+      "src/render/frame_painter.cpp",
+      "src/render/d3d_renderer.h",
+      "src/app/workspace_area.cpp",
+      "src/app/application.cpp",
+      "tests/render/portal_letters_test.cpp",
+      "tests/app/workspace_area_test.cpp",
+      "src/welcome/welcome_facts.h"
+    ],
+    "outcome": "130 tests pass; not looked at live",
+    "note": "Band = 10 % of the area at top and bottom. A letter is new when the cursor moves one cell right on the same row; its cell is hidden while it flies (260 ms, blue to normal colour). The window repaints at once while a letter flies."
+  },
+  {
+    "ts": "2026-11-28",
+    "task": "Portal: lines that scroll off the top fly into the orange portal and fade; portal shadow 80 % opaque; version 1.0.12",
+    "files": [
+      "src/render/portal_letters.h",
+      "src/render/portal_letters.cpp",
+      "src/render/portal_painter.cpp",
+      "tests/render/portal_letters_test.cpp",
+      "src/welcome/welcome_facts.h"
+    ],
+    "outcome": "130 tests pass; not looked at live",
+    "note": "Scroll is seen when row 0 now holds what row 1 held. The old row 0 flies up into the top portal, turning orange. Hole fill alpha 0.6 to 0.8."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Portal: a typed letter is fully visible during its whole flight (was fading in from invisible); flight 180 ms; version 1.0.13",
+    "files": [
+      "src/render/portal_letters.cpp",
+      "src/render/portal_geometry.h",
+      "src/welcome/welcome_facts.h"
+    ],
+    "outcome": "130 tests pass; not looked at live",
+    "note": "Before, alpha followed progress, so a just-typed letter was invisible while its cell was hidden."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0, first slice: platform-independent Pty interface and clipboard without windows.h",
+    "files": [
+      "src/pty/pty.h",
+      "src/pty/pty_factory_windows.cpp",
+      "src/pty/conpty.h",
+      "src/pty/conpty.cpp",
+      "src/pty/pty_reader.h",
+      "src/app/session.h",
+      "src/app/session.cpp",
+      "src/window/native_window_handle.h",
+      "src/clipboard/clipboard.h",
+      "src/clipboard/clipboard.cpp",
+      "tests/pty/conpty_test.cpp",
+      "tests/pty/pty_reader_test.cpp",
+      "docs/linux_port_plan.md"
+    ],
+    "outcome": "130 tests pass; no behaviour change",
+    "note": "Pty is now an abstract class (UTF-8 PtyConfig) with create_pty(); ConPty is the Windows implementation. Clipboard takes NativeWindowHandle (void*) instead of HWND. Still to do in phase 0: ipc channel, paths, UTF-8 at the seams, renderer and window interfaces."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0, second slice: RemoteServer interface and paths/app_data_folder",
+    "files": [
+      "src/remote/remote_server.h",
+      "src/remote/remote_server_factory_windows.cpp",
+      "src/remote/pipe_server.h",
+      "src/remote/pipe_server.cpp",
+      "src/app/application.h",
+      "src/app/application.cpp",
+      "src/paths/app_data_folder.h",
+      "src/paths/app_data_folder_windows.cpp",
+      "src/config/config_loader.cpp",
+      "src/app/session_store.cpp",
+      "src/welcome/welcome_policy.cpp",
+      "tests/paths/app_data_folder_test.cpp",
+      "tests/remote/pipe_server_test.cpp"
+    ],
+    "outcome": "131 tests pass; no behaviour change",
+    "note": "PipeServer now implements RemoteServer (UTF-8 endpoint, create_remote_server). Three copies of the %APPDATA%\\Witty lookup replaced by app_data_file_path. wittyctl still opens the pipe directly (client side, ports with the ctl work)."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0, third slice: paths/user_folders (own executable, temp, home)",
+    "files": [
+      "src/paths/user_folders.h",
+      "src/paths/user_folders_windows.cpp",
+      "src/app/application_update.cpp",
+      "src/app/new_window.cpp",
+      "src/app/welcome_command.cpp",
+      "src/ctl/live_usage.cpp",
+      "src/app/graphics_file_reader.cpp",
+      "tests/paths/user_folders_test.cpp"
+    ],
+    "outcome": "132 tests pass; no behaviour change",
+    "note": "Four copies of GetModuleFileNameW and two folder lookups replaced by one module."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Remove the portal theme completely (decision: marketing, not worth porting)",
+    "files": [
+      "src/render/portal_painter.*",
+      "src/render/portal_letters.*",
+      "src/render/portal_geometry.h",
+      "src/render/frame_painter.*",
+      "src/render/d3d_renderer.*",
+      "src/app/workspace_area.*",
+      "src/app/application.cpp",
+      "src/theme/theme.h",
+      "src/theme/showcase_themes.cpp",
+      "src/config/theme_settings.cpp",
+      "src/config/setting_schema.cpp",
+      "tests/render/d3d_renderer_test.cpp",
+      "tests/app/workspace_area_test.cpp",
+      "tests/config/theme_settings_test.cpp"
+    ],
+    "outcome": "131 tests pass",
+    "note": "Removed ScreenEffect::Portal, the portal theme, text-free bands, letter flight, hidden cells, wants_next_frame. A witty.conf with 'screen_effect portal' or 'theme portal' is now reported as a config issue. Last released version 1.0.13 still has it."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0: remote client behind remote/remote_client.h",
+    "files": [
+      "src/remote/remote_client.h",
+      "src/remote/remote_client_windows.cpp",
+      "src/ctl/wittyctl.cpp",
+      "tests/remote/remote_client_test.cpp"
+    ],
+    "outcome": "132 tests pass; no behaviour change",
+    "note": "wittyctl no longer touches pipes: send_remote_request and find_running_witty_processes are the seam."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0: file paths are std::filesystem::path at the seams",
+    "files": [
+      "src/paths/*",
+      "src/config/config_loader.*",
+      "src/config/config_saver.*",
+      "src/config/config_watcher.*",
+      "src/config/custom_themes.*",
+      "src/app/session_store.*",
+      "src/welcome/welcome_policy.*",
+      "src/settings_ui/settings_state.h",
+      "src/settings_ui/settings_window.h",
+      "src/app/application_update.cpp",
+      "src/app/graphics_file_reader.cpp",
+      "src/app/new_window.cpp",
+      "src/app/welcome_command.cpp",
+      "src/ctl/live_usage.cpp",
+      "tests/paths",
+      "tests/app/session_store_test.cpp",
+      "tests/welcome/welcome_policy_test.cpp"
+    ],
+    "outcome": "132 tests pass; no behaviour change",
+    "note": "Chose filesystem::path over UTF-8 std::string because path(std::string) is ANSI on Windows. Wide strings remain only in Windows-only code (CreateProcess, message boxes, graphics_path_policy)."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0: Renderer interface and portable SceneView",
+    "files": [
+      "src/render/renderer.h",
+      "src/render/renderer_factory_windows.cpp",
+      "src/render/scene_view.h",
+      "src/render/frame_painter.h",
+      "src/render/d3d_renderer.h",
+      "src/render/cell_resolver.h",
+      "src/app/scene_builder.h",
+      "src/app/application.h",
+      "src/app/application.cpp",
+      "tests/render/d3d_renderer_test.cpp"
+    ],
+    "outcome": "132 tests pass; no behaviour change",
+    "note": "Application holds unique_ptr<Renderer> from create_renderer (UTF-8 font family). SceneView/PaneView/FrameView moved out of frame_painter.h so they carry no Direct2D. Renderer test now goes through the factory."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0: Window interface",
+    "files": [
+      "src/window/window.h",
+      "src/window/window_factory_windows.cpp",
+      "src/window/win32_window.*",
+      "src/window/win32_window_dialogs.cpp",
+      "src/window/win32_window_input.cpp",
+      "src/window/win32_window_mouse.cpp",
+      "src/app/application.h",
+      "src/app/application*.cpp",
+      "tests/window/window_test.cpp",
+      "tests/clipboard/clipboard_test.cpp",
+      "tests/render/d3d_renderer_test.cpp"
+    ],
+    "outcome": "132 tests pass; no behaviour change (update dialog now uses the same yes/no helper, with an information icon as before)",
+    "note": "Window is an interface (create_window); the old class is Win32Window. Foreground check, taskbar flash, context menu and message boxes moved behind Window so Application no longer calls them. Application still calls GetTickCount64, GetDoubleClickTime, DPI awareness and key state directly."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 0: Application free of direct Win32 calls",
+    "files": [
+      "src/clock/*",
+      "tests/clock/*",
+      "src/window/window.h",
+      "src/window/win32_window.h",
+      "src/window/win32_window_dialogs.cpp",
+      "src/window/process_display_windows.cpp",
+      "src/paths/user_folders.*",
+      "src/app/application.h",
+      "src/app/application.cpp",
+      "src/app/application_mouse.cpp",
+      "tests/paths/user_folders_test.cpp"
+    ],
+    "outcome": "133 tests pass; no behaviour change (tick clock is now steady_clock, same use: differences only)",
+    "note": "New clock/monotonic_clock replaces GetTickCount64. Window gained double_click_milliseconds, is_control/shift/alt_down; enable_per_monitor_dpi and show_error_box are free functions; own_process_id lives in paths/user_folders. application.h no longer includes windows.h."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 1: portable core builds and tests on Linux",
+    "files": [
+      "CMakeLists.txt",
+      ".github/workflows/linux-core.yml",
+      "src/log/log.cpp",
+      "src/text/text_encoding.cpp",
+      "src/update/sha256.cpp",
+      "src/paths/*_posix.cpp",
+      "src/window/virtual_keys.h",
+      "src/window/key_translator.cpp",
+      "src/window/command_translator.cpp",
+      "src/window/key_binding.cpp",
+      "src/app/remote_keys.cpp",
+      "src/app/session_store.cpp",
+      "src/welcome/welcome_policy.cpp",
+      "src/welcome/cpu_percent.*",
+      "src/app/link_opener*.cpp",
+      "src/config/config_saver.cpp",
+      "src/config/config_loader.cpp",
+      "src/vt/char_width.cpp",
+      "tests/*"
+    ],
+    "outcome": "Windows 134/134; Linux (gcc 13, -Wall -Wextra -Werror, WSL Ubuntu 24.04) 104/104",
+    "note": "CMake splits witty_core into a portable list plus an if(WIN32) list, with posix path sources in the else branch. Made portable: log, text_encoding (UTF-16 code units in wstring on all platforms), sha256 (own implementation instead of CNG), session/welcome/config file I/O via std::filesystem, key files via vk constants, cpu_percent and link whitelist split from their Windows parts. Still Windows only: pty, pipe IPC, clipboard, render, settings_ui, kitty_key_map, start_directory, welcome_command, crash_handler, png_decoder, update http/swap, config_watcher, window."
+  },
+  {
+    "ts": "2026-11-29T00:00:00Z",
+    "task": "Linux port phase 2: pty, socket IPC, clipboard, config watcher, state folder, wittyctl, headless test",
+    "files": [
+      "src/pty/posix_pty.cpp",
+      "src/pty/pty_factory_posix.cpp",
+      "src/pty/shell_locator_posix.cpp",
+      "src/pty/command_line_split.cpp",
+      "src/remote/socket_paths.cpp",
+      "src/remote/unix_socket_server.cpp",
+      "src/remote/remote_server_factory_posix.cpp",
+      "src/remote/remote_client_posix.cpp",
+      "CMakeLists.txt",
+      "tests/pty",
+      "tests/remote",
+      "src/config/config_watcher.cpp",
+      "src/clipboard/clipboard_posix.cpp",
+      "src/paths/app_data_folder_posix.cpp",
+      "src/ctl/remote_command.cpp",
+      "src/ctl/wittyctl_posix.cpp",
+      "src/app/start_directory_posix.cpp",
+      "src/app/graphics_file_reader_posix.cpp",
+      "tests/app/headless_shell_test.cpp"
+    ],
+    "outcome": "Windows 135/135; Linux (WSL Ubuntu 24.04, -Werror) 114/114",
+    "note": "Exit test passes: tests/app/headless_shell_test runs a real /bin/sh in a Workspace, a client types over the Unix socket and reads the screen with get-text. ConfigWatcher now uses std::filesystem on both platforms. Session file moves to $XDG_STATE_HOME/witty on Linux. Clipboard on Linux is in-memory until the SDL window (phase 3) provides X11/Wayland access."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 3: SDL2 window host, software renderer, fontconfig/FreeType fonts",
+    "files": [
+      "src/render/color_f.h",
+      "src/render/cursor_visibility.*",
+      "src/render/glyph_source.h",
+      "src/render/pixel_canvas.*",
+      "src/render/software_*_painter.*",
+      "src/render/freetype_font.*",
+      "src/render/font_locator_posix.*",
+      "src/render/software_renderer.*",
+      "src/render/sdl_presenter.*",
+      "src/render/renderer_factory_posix.cpp",
+      "src/window/sdl_window*.cpp",
+      "src/window/sdl_key_map.*",
+      "src/window/control_keys.*",
+      "tests/render/pixel_canvas_test.cpp",
+      "tests/render/software_scene_painter_test.cpp",
+      "tests/render/software_renderer_test.cpp",
+      "tests/window/control_keys_test.cpp",
+      "tests/window/sdl_window_test.cpp"
+    ],
+    "outcome": "Windows 138/138; Linux (WSL Ubuntu 24.04, -Werror) 121/121",
+    "note": "CPU renderer behind Renderer, presented via SDL window surface. Color resolver, cell resolver and painters are portable. SDL window tested with the dummy video driver. Remaining: posix main wiring (application_update, new_window, welcome_command ports), fallback fonts, HarfBuzz, images, effects, Kitty keyboard, context menu."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 3: runnable witty binary",
+    "files": [
+      "src/main_posix.cpp",
+      "src/app/new_window_posix.cpp",
+      "src/app/link_opener_posix.cpp",
+      "src/app/welcome_command_posix.cpp",
+      "src/app/application_update_posix.cpp",
+      "src/update/http_client_posix.cpp",
+      "src/update/executable_swap_posix.cpp",
+      "src/app/workspace.h",
+      "src/app/application_welcome.cpp"
+    ],
+    "outcome": "Windows 138/138; Linux 121/121; witty ran headless (SDL dummy driver), wittyctl send-text/get-text worked",
+    "note": "Update, welcome screen and settings window are stand-ins on Linux until phase 5. First tab is plain when no welcome command exists."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 4: screen effects on the CPU",
+    "files": [
+      "src/render/software_frame_painter.*",
+      "src/render/software_retro_effect.*",
+      "src/render/software_rain_effect.*",
+      "src/render/software_crawl_effect.*",
+      "src/render/pixel_canvas.*",
+      "src/render/software_scene_painter.*",
+      "src/render/software_renderer.*",
+      "tests/render/software_frame_painter_test.cpp"
+    ],
+    "outcome": "Linux 122/122 (Windows run after this entry)",
+    "note": "Retro, Crt, Crawl and Matrix rain as post-processing of the PixelCanvas, reusing crawl_geometry, retro_motion and rain_geometry. Not compared by eye with Windows."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 5: updater, settings opener, packaging",
+    "files": [
+      "src/update/update_platform.h",
+      "src/update/http_client_posix.cpp",
+      "src/update/executable_swap_posix.cpp",
+      "src/app/application_update.cpp",
+      "src/config/config.h",
+      "src/settings_ui/config_opener*.{h,cpp}",
+      "src/main_posix.cpp",
+      "tools/make_release_linux.sh",
+      "packaging/{install.sh,uninstall.sh,witty.desktop}",
+      "tests/update/executable_swap_posix_test.cpp",
+      "tests/config/config_parser_test.cpp",
+      "CMakeLists.txt",
+      ".github/workflows/linux-core.yml"
+    ],
+    "outcome": "Linux 123/123, Windows 139/139",
+    "note": "https_get checked against example.com and the size limit by a scratch program. Release script, tarball, install and uninstall run in WSL with a temp HOME. Not tested: two distros, a real update from the server, xdg-open on a desktop."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 6 (part): crash handler and measurements",
+    "files": [
+      "src/log/crash_handler*.cpp",
+      "src/log/crash_handler.h",
+      "src/log/README.md",
+      "src/main_posix.cpp",
+      "tests/log/crash_handler_posix_test.cpp",
+      "CMakeLists.txt",
+      "docs/linux_port_plan.md"
+    ],
+    "outcome": "Linux 125/125, Windows 139/139",
+    "note": "Idle CPU and bench measured in WSL on the dummy video driver only; retro effect uses ~32% CPU. Wayland/HiDPI/multi-monitor not tested."
+  },
+  {
+    "ts": "2026-11-29",
+    "task": "Linux port phase 6 (part): cheaper retro effect",
+    "files": [
+      "src/render/software_retro_effect.cpp"
+    ],
+    "outcome": "Linux 125/125, Windows 139/139",
+    "note": "Sliding-window box blur and per-frame vignette shape instead of hypot per pixel; retro idle CPU 32% to 25% in WSL dummy driver."
+  }
+]

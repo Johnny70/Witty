@@ -1,0 +1,4 @@
+#include "resource_ids.h"
+
+WITTY_APP_ICON ICON "../../img/witty.ico"
+WITTY_LOGO_PNG RCDATA "../../img/witty-cat.png"

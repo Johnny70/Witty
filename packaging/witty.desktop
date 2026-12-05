@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Witty
+Comment=Terminal emulator
+Exec=witty
+Icon=witty
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupWMClass=witty
