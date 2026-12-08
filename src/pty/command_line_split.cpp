@@ -32,4 +32,27 @@ std::vector<std::string> split_command_line(const std::string& command_line) {
     return arguments;
 }
 
+bool join_command_line(const std::vector<std::string>& arguments, std::string& result) {
+    result.clear();
+    for (size_t index = 0; index < arguments.size(); ++index) {
+        const std::string& argument = arguments[index];
+        if (argument.find('"') != std::string::npos) {
+            result.clear();
+            return false;
+        }
+        if (index > 0) {
+            result.push_back(' ');
+        }
+        bool needs_quotes = argument.empty() || argument.find_first_of(" \t") != std::string::npos;
+        if (needs_quotes) {
+            result.push_back('"');
+            result += argument;
+            result.push_back('"');
+        } else {
+            result += argument;
+        }
+    }
+    return true;
+}
+
 }  // namespace witty

@@ -82,6 +82,8 @@ build-linux/witty
 
 `tools/make_release_linux.sh` makes the update zip and an install tarball. `witty --settings` opens witty.conf in your editor.
 
+`witty --exec <program> [args...]` runs that command instead of the usual shell in the first tab (closing when it ends, like any other shell exiting) - for a caller that wants to show one real command running visibly without writing its own terminal. `<program>` must be an absolute path (Witty never searches `PATH`, see `src/pty/shell_locator.h`); everything after `--exec` is passed through literally, so it must come last on the command line.
+
 ## Layout
 
 | Path | Responsibility |

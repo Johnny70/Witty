@@ -52,6 +52,9 @@ public:
     // A new tab whose shell is started behind the welcome screen (see app/welcome_command.h).
     // False with `error` filled when no welcome command is set or the shell cannot be started.
     bool open_welcome_tab(std::string& error, const std::string& start_directory = "");
+    // A new tab that runs `command` instead of the usual shell (see CommandLine::exec_command).
+    // False with `error` filled when it cannot be started.
+    bool open_exec_tab(const std::wstring& command, std::string& error, const std::string& start_directory = "");
     // The command line that shows the welcome screen and then runs the shell; empty = not available.
     void set_welcome_command(std::wstring welcome_command);
     bool has_welcome_command() const { return !welcome_command_.empty(); }

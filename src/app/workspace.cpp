@@ -96,6 +96,10 @@ bool Workspace::open_welcome_tab(std::string& error, const std::string& start_di
     return open_tab_running(welcome_command_, start_directory, error);
 }
 
+bool Workspace::open_exec_tab(const std::wstring& command, std::string& error, const std::string& start_directory) {
+    return open_tab_running(command, start_directory, error);
+}
+
 bool Workspace::open_tab_running(const std::wstring& command, const std::string& start_directory, std::string& error) {
     int pane_id = next_pane_id_++;
     std::unique_ptr<Pane> pane = create_pane(pane_id, area_, start_directory, command, error);

@@ -226,6 +226,10 @@ void Application::show_startup_error(const std::string& message) const {
 
 void Application::set_start_directory(std::string start_directory) { start_directory_ = std::move(start_directory); }
 
+void Application::set_start_command_line(std::wstring start_command_line) {
+    start_command_line_ = std::move(start_command_line);
+}
+
 int Application::run() {
     enable_per_monitor_dpi();
     config_ = load_config();
@@ -259,8 +263,14 @@ int Application::run() {
     workspace_->set_welcome_command(find_welcome_command(shell_command));
     update_workspace_area(width, height);
     std::string error;
-    if (start_directory_.empty()) {
+    if (start_directory_.empty() && start_command_line_.empty()) {
         restore_saved_session();
+    }
+    if (workspace_->tab_count() == 0 && !start_command_line_.empty()) {
+        if (!workspace_->open_exec_tab(start_command_line_, error, start_directory_)) {
+            show_startup_error(error);
+            return 1;
+        }
     }
     if (workspace_->tab_count() == 0) {
         use_last_folder_as_start();

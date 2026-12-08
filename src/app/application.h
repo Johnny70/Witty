@@ -33,6 +33,9 @@ public:
 
     // Folder the first tab starts in (from --cwd). When set, the saved session is not restored.
     void set_start_directory(std::string start_directory);
+    // Command the first tab runs instead of the usual shell (from --exec). When set, the saved
+    // session is not restored and the welcome screen is skipped, same as --cwd above.
+    void set_start_command_line(std::wstring start_command_line);
 
 private:
     WindowHandlers make_handlers();
@@ -93,6 +96,7 @@ private:
     std::unique_ptr<Window> window_ = create_window();
     Config config_;
     std::string start_directory_;
+    std::wstring start_command_line_;  // from --exec; empty = none (run the usual first tab instead)
     std::string remembered_folder_;  // the folder last written to the last-folder file
     std::unique_ptr<ConfigWatcher> config_watcher_;  // set in run()
     std::unique_ptr<Renderer> renderer_;

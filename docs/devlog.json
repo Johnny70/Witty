@@ -1591,8 +1591,30 @@
   {
     "ts": "2026-12-05",
     "task": "Version 1.0.15",
-    "files": ["src/welcome/welcome_facts.h"],
+    "files": [
+      "src/welcome/welcome_facts.h"
+    ],
     "outcome": "Release and installer built from this version",
     "note": "Contains the screensaver fix (double time in rain_head_position, one picture per screen refresh, whole streams falling in pixels). The user judged it much better, not perfect, and chose to stop there."
+  },
+  {
+    "ts": "2026-12-08",
+    "task": "Add --exec <program> [args...] to run a specific command instead of the usual shell",
+    "files": [
+      "src/app/command_line.h",
+      "src/app/command_line.cpp",
+      "src/pty/command_line_split.h",
+      "src/pty/command_line_split.cpp",
+      "src/app/workspace.h",
+      "src/app/workspace.cpp",
+      "src/app/application.h",
+      "src/app/application.cpp",
+      "src/main_posix.cpp",
+      "src/main.cpp",
+      "tests/app/command_line_test.cpp",
+      "tests/pty/command_line_split_test.cpp"
+    ],
+    "outcome": "Built and tested from source on Linux (cmake+ninja), 129/129 tests pass, live-verified on a real X11 display: `witty --exec /bin/bash -c \"echo HELLO_FROM_EXEC; sleep 30\"` opened a tab that ran exactly that command and nothing else. `--exec` with no command after it logs the error and exits 1 (verified: real exit code 1), never silently falling back to a plain shell. Windows side (src/main.cpp) wired the same way for consistency but NOT built or tested on Windows from this session.",
+    "note": "Needed for a caller (Ladana, a desktop environment) that wants to make Witty its default terminal everywhere, including two places that used to need kitty's -e flag (a self-updater and a USB-writer, both showing one real command - install.sh, sudo dd - VISIBLY so the user enters their own sudo password and watches real progress). Design: --exec consumes every remaining argument literally (mirrors a shell's own -c and kitty's -e), new join_command_line (pty/command_line_split.*) is the exact reverse of the existing split_command_line and refuses (returns false, never guesses) when an argument contains a literal double quote, which that quoting format has no escape for. The program argument must still be an absolute path - the pty layer already refuses a relative one, by design (see pty/shell_locator.h's own header comment: PATH is never searched, for security) - so a caller passing a bare command name (e.g. 'bash') must resolve its absolute path itself first."
   }
 ]

@@ -14,7 +14,9 @@
 #include "ctl/welcome_screen.h"
 #include "log/crash_handler.h"
 #include "log/log.h"
+#include "pty/command_line_split.h"
 #include "settings_ui/settings_window.h"
+#include "text/text_encoding.h"
 
 namespace {
 
@@ -70,7 +72,21 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (command_line.open_settings) {
         return witty::run_settings_window();
     }
+    if (command_line.exec_requested && command_line.exec_command.empty()) {
+        // "--exec" was given with nothing after it - already logged above (command_line.problems).
+        // An explicitly requested --exec that can't run must fail loudly, not silently fall back
+        // to an ordinary shell the caller never asked for.
+        return 1;
+    }
     witty::Application application;
     application.set_start_directory(command_line.start_directory);
+    if (!command_line.exec_command.empty()) {
+        std::string joined;
+        if (!witty::join_command_line(command_line.exec_command, joined)) {
+            witty::log_error("main", "--exec: an argument contains a double quote, which cannot be represented");
+            return 1;
+        }
+        application.set_start_command_line(witty::utf16_from_utf8(joined));
+    }
     return application.run();
 }

@@ -42,11 +42,45 @@ int test_welcome_live_takes_a_process_id() {
     return 0;
 }
 
+int test_exec_takes_the_rest_of_the_line() {
+    witty::CommandLine line = witty::parse_command_line({L"--exec", L"/bin/bash", L"-c", L"echo hi"});
+    CHECK(line.exec_requested && line.problems.empty());
+    CHECK(line.exec_command.size() == 3 && line.exec_command[0] == "/bin/bash" &&
+          line.exec_command[1] == "-c" && line.exec_command[2] == "echo hi");
+    return 0;
+}
+
+// Catches: --exec treating a later "--cwd"-looking argument as a real Witty option instead of
+// part of the command being run - kitty's own -e and a shell's -c both consume everything that
+// follows literally, and a caller building the argv (see src/app/command_line.h's own doc
+// comment) must be able to rely on that, not have it silently reinterpreted.
+int test_exec_swallows_later_flag_like_arguments() {
+    witty::CommandLine line = witty::parse_command_line({L"--exec", L"/bin/sh", L"-c", L"--settings"});
+    CHECK(line.exec_command.size() == 3 && line.exec_command[2] == "--settings");
+    CHECK(!line.open_settings);
+    return 0;
+}
+
+int test_exec_with_nothing_after_it_is_reported() {
+    witty::CommandLine line = witty::parse_command_line({L"--exec"});
+    CHECK(line.exec_requested && line.exec_command.empty());
+    CHECK(line.problems.size() == 1 && line.problems[0].find("--exec") != std::string::npos);
+    return 0;
+}
+
+int test_no_exec_leaves_defaults() {
+    witty::CommandLine line = witty::parse_command_line({});
+    CHECK(!line.exec_requested && line.exec_command.empty());
+    return 0;
+}
+
 }  // namespace
 
 int main() {
     int failures = test_no_arguments_gives_defaults() + test_cwd_takes_the_next_argument() +
                    test_bad_arguments_are_reported_and_ignored() + test_settings_flag_is_read() +
-                   test_welcome_live_takes_a_process_id();
+                   test_welcome_live_takes_a_process_id() + test_exec_takes_the_rest_of_the_line() +
+                   test_exec_swallows_later_flag_like_arguments() + test_exec_with_nothing_after_it_is_reported() +
+                   test_no_exec_leaves_defaults();
     return failures == 0 ? 0 : 1;
 }

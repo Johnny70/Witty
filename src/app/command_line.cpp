@@ -50,6 +50,19 @@ CommandLine parse_command_line(const std::vector<std::wstring>& arguments) {
             result.welcome_live_owner = owner;
             continue;
         }
+        if (arguments[index] == L"--exec") {
+            result.exec_requested = true;
+            // Consumes every remaining argument literally, even one that looks like a Witty
+            // option - matches a shell's own -c and kitty's -e: once --exec is seen, the rest of
+            // the line belongs to the command being run, not to Witty itself.
+            for (size_t remaining = index + 1; remaining < arguments.size(); ++remaining) {
+                result.exec_command.push_back(utf8_from_utf16(arguments[remaining]));
+            }
+            if (result.exec_command.empty()) {
+                result.problems.push_back("--exec needs a command");
+            }
+            break;
+        }
         if (arguments[index] != L"--cwd") {
             result.problems.push_back("unknown argument: " + utf8_from_utf16(arguments[index]));
             continue;
