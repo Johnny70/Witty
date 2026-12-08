@@ -140,6 +140,13 @@ void Application::on_command(Command command) {
     switch (command) {
         case Command::Copy: copy_selection(); return;
         case Command::Paste: paste_clipboard(); return;
+        case Command::CopyOrInterrupt:
+            if (!pane->interaction.selected_text(pane->session.screen()).empty()) {
+                copy_selection();
+            } else {
+                pane->session.send_input("\x03");
+            }
+            return;
         case Command::ScrollPageUp:
         case Command::ScrollPageDown:
             pane->interaction.on_scroll_command(pane->session.screen(), command);

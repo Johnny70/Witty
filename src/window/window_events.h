@@ -13,6 +13,10 @@ namespace witty {
 enum class Command {
     Copy,
     Paste,
+    // Copies the current selection if there is one, else sends the interrupt byte (0x03) to the
+    // shell - the usual Windows-terminal convention of binding this to plain Ctrl+C, without
+    // losing Ctrl+C's other job of stopping a running program when nothing is selected.
+    CopyOrInterrupt,
     ScrollPageUp,
     ScrollPageDown,
     NewTab,

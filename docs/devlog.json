@@ -1616,5 +1616,16 @@
     ],
     "outcome": "Built and tested from source on Linux (cmake+ninja), 129/129 tests pass, live-verified on a real X11 display: `witty --exec /bin/bash -c \"echo HELLO_FROM_EXEC; sleep 30\"` opened a tab that ran exactly that command and nothing else. `--exec` with no command after it logs the error and exits 1 (verified: real exit code 1), never silently falling back to a plain shell. Windows side (src/main.cpp) wired the same way for consistency but NOT built or tested on Windows from this session.",
     "note": "Needed for a caller (Ladana, a desktop environment) that wants to make Witty its default terminal everywhere, including two places that used to need kitty's -e flag (a self-updater and a USB-writer, both showing one real command - install.sh, sudo dd - VISIBLY so the user enters their own sudo password and watches real progress). Design: --exec consumes every remaining argument literally (mirrors a shell's own -c and kitty's -e), new join_command_line (pty/command_line_split.*) is the exact reverse of the existing split_command_line and refuses (returns false, never guesses) when an argument contains a literal double quote, which that quoting format has no escape for. The program argument must still be an absolute path - the pty layer already refuses a relative one, by design (see pty/shell_locator.h's own header comment: PATH is never searched, for security) - so a caller passing a bare command name (e.g. 'bash') must resolve its absolute path itself first."
+  },
+  {
+    "ts": "2026-12-08",
+    "task": "Add copy_or_interrupt command: Ctrl+C copies the selection if there is one, else sends the interrupt byte",
+    "files": [
+      "src/window/window_events.h",
+      "src/window/key_binding_commands.h",
+      "src/app/application_input.cpp"
+    ],
+    "outcome": "Built and tested from source on Linux, 129/129 tests pass. Live-verified the interrupt half on a real X11 display: `map ctrl+c copy_or_interrupt` in witty.conf, started `sleep 100; echo SLEEP_DONE`, pressed Ctrl+C - the shell showed ^C and returned to its prompt immediately (SLEEP_DONE never printed), proving the real process was actually interrupted, not just that the key was swallowed. Did NOT re-verify the copy half live (selecting text via synthetic xdotool mouse drag/triple-click did not reliably produce a visible selection in this environment on repeated tries - a known limitation of synthetic input here, not something pinned on Witty) - that half reuses the existing, already-relied-upon selected_text()/copy_selection() exactly as Command::Copy already does, with no new logic beyond the if/else branch itself.",
+    "note": "For a caller (Ladana) wanting a Windows-style 'Ctrl+C copies, Ctrl+V pastes' terminal UX without losing Ctrl+C's job of interrupting a running program - Witty's only prior copy command was unconditional, so a naive map ctrl+c copy would have made Ctrl+C never reach the shell again. copy_or_interrupt checks pane->interaction.selected_text() first (the exact function Command::Copy already calls) and only falls through to session.send_input(\"\\x03\") - the same raw PTY write path every other input already uses - when there's nothing selected."
   }
 ]

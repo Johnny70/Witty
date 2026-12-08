@@ -12,9 +12,10 @@
 
 namespace witty {
 
-inline constexpr std::array<std::pair<std::string_view, Command>, 28> kCommandNames = {{
+inline constexpr std::array<std::pair<std::string_view, Command>, 29> kCommandNames = {{
     {"copy", Command::Copy},
     {"paste", Command::Paste},
+    {"copy_or_interrupt", Command::CopyOrInterrupt},
     {"scroll_page_up", Command::ScrollPageUp},
     {"scroll_page_down", Command::ScrollPageDown},
     {"new_tab", Command::NewTab},
