@@ -23,6 +23,8 @@ std::filesystem::path default_config_path();
 // error. Every rejected line is logged with its line number.
 Config load_config_file(const std::filesystem::path& path);
 
+// Loads the file at default_config_path(). When it does not exist, a commented starter file is
+// created there first (the folder too).
 Config load_config();
 
 }  // namespace witty

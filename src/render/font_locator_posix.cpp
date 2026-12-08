@@ -43,4 +43,35 @@ std::filesystem::path find_font_file(const std::string& family, bool bold) {
     return file;
 }
 
+std::filesystem::path find_font_file_for_codepoint(char32_t codepoint) {
+    FcCharSet* characters = FcCharSetCreate();
+    FcPattern* pattern = FcPatternCreate();
+    std::filesystem::path file;
+    if (characters != nullptr && pattern != nullptr && FcCharSetAddChar(characters, static_cast<FcChar32>(codepoint))) {
+        FcPatternAddString(pattern, FC_FAMILY, reinterpret_cast<const FcChar8*>(kDefaultFamily));
+        FcPatternAddCharSet(pattern, FC_CHARSET, characters);
+        FcConfigSubstitute(nullptr, pattern, FcMatchPattern);
+        FcDefaultSubstitute(pattern);
+        FcResult result = FcResultNoMatch;
+        FcPattern* match = FcFontMatch(nullptr, pattern, &result);
+        FcCharSet* covered = nullptr;
+        FcChar8* file_name = nullptr;
+        if (match != nullptr && FcPatternGetCharSet(match, FC_CHARSET, 0, &covered) == FcResultMatch &&
+            FcCharSetHasChar(covered, static_cast<FcChar32>(codepoint)) &&
+            FcPatternGetString(match, FC_FILE, 0, &file_name) == FcResultMatch) {
+            file = reinterpret_cast<const char*>(file_name);
+        }
+        if (match != nullptr) {
+            FcPatternDestroy(match);
+        }
+    }
+    if (pattern != nullptr) {
+        FcPatternDestroy(pattern);
+    }
+    if (characters != nullptr) {
+        FcCharSetDestroy(characters);
+    }
+    return file;
+}
+
 }  // namespace witty

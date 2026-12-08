@@ -99,4 +99,20 @@ void PixelCanvas::blend_glyph(int origin_x, int origin_y, const GlyphBitmap& gly
     }
 }
 
+void PixelCanvas::blend_premultiplied(int x, int y, std::uint8_t red, std::uint8_t green, std::uint8_t blue,
+                                      std::uint8_t alpha) {
+    if (x < clip_left_ || x >= clip_right_ || y < clip_top_ || y >= clip_bottom_ || alpha == 0) {
+        return;
+    }
+    std::uint32_t& target = pixels_[static_cast<size_t>(y) * static_cast<size_t>(width_) + static_cast<size_t>(x)];
+    unsigned keep = 255u - alpha;
+    auto mix = [keep](unsigned source, unsigned destination) {
+        return std::min(255u, source + (destination * keep + 127u) / 255u);
+    };
+    unsigned out_red = mix(red, (target >> 16) & 0xFFu);
+    unsigned out_green = mix(green, (target >> 8) & 0xFFu);
+    unsigned out_blue = mix(blue, target & 0xFFu);
+    target = 0xFF000000u | (out_red << 16) | (out_green << 8) | out_blue;
+}
+
 }  // namespace witty

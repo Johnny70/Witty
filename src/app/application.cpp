@@ -199,7 +199,7 @@ void Application::on_tick() {
     }
     ScreenEffect effect = workspace_->theme().effect;
     bool screensaver_running = idle_.is_idle(monotonic_milliseconds());
-    unsigned wanted_tick_milliseconds = tick_milliseconds(screensaver_running);
+    unsigned wanted_tick_milliseconds = tick_milliseconds(screensaver_running || effect == ScreenEffect::Retro);
     if (wanted_tick_milliseconds != tick_milliseconds_) {
         tick_milliseconds_ = wanted_tick_milliseconds;
         window_->set_tick_milliseconds(tick_milliseconds_);

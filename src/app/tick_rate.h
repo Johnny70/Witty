@@ -6,8 +6,8 @@
 
 namespace witty {
 
-constexpr unsigned kIdleTickMilliseconds = 100;      // config reload, cursor blink, retro look
-constexpr unsigned kAnimationTickMilliseconds = 33;  // about 30 pictures a second for the Matrix rain
+constexpr unsigned kIdleTickMilliseconds = 100;      // config reload, cursor blink
+constexpr unsigned kAnimationTickMilliseconds = 33;  // about 30 pictures a second for the Matrix rain and the flicker of the retro look
 
 // kAnimationTickMilliseconds while `animating`, else kIdleTickMilliseconds.
 unsigned tick_milliseconds(bool animating);

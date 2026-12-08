@@ -76,7 +76,7 @@ Status: done (2026-11-29) as CPU effects instead of shaders (the renderer is a C
 - Exit: all special themes look right on X11 and Wayland.
 
 ### Phase 5: settings UI, updates, packaging ~1.5 weeks
-Status: DONE except the exit test. Settings on Linux = `witty --settings` opens witty.conf in the editor (no in-window panel). Updater: libcurl + ELF swap + `version-linux.json`. Packaging: tarball + `install.sh` + desktop file + icon via `tools/make_release_linux.sh` (no AppImage). Install/update/uninstall run in WSL Ubuntu only, not on two distros; the update download was not tried against a live server.
+Status: DONE except the exit test. Settings on Linux = `witty --settings` opens a painted settings window like the Windows one (src/settings_ui, SDL + CPU canvas); its "Open witty.conf" button opens the file in the editor. Updater: libcurl + ELF swap + `version-linux.json`. Packaging: tarball + `install.sh` + desktop file + icon via `tools/make_release_linux.sh` (no AppImage). Install/update/uninstall run in WSL Ubuntu only, not on two distros; the update download was not tried against a live server.
 - Settings UI: first version as a section inside the terminal window (or SDL-drawn panel) instead of Win32 controls.
 - Updater: HTTPS via libcurl, SHA-256 via a small portable implementation, swap by replacing the AppImage or tarball folder.
 - AppImage build script in `tools/`, desktop file, icon, `make_release` equivalent for Linux, version.json for both platforms.

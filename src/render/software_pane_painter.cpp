@@ -1,7 +1,7 @@
 // MODULE: render/software_pane_painter
 // RESPONSIBILITY: Implementation of paint_pane_software.
 // DEPENDS ON: render/software_pane_painter.h, render/cell_resolver.h, render/cursor_visibility.h,
-//             render/software_decoration_painter.h
+//             render/software_decoration_painter.h, render/software_image_painter.h
 // EXPOSES: see software_pane_painter.h
 #include "render/software_pane_painter.h"
 
@@ -12,6 +12,7 @@
 #include "render/color_resolver.h"
 #include "render/cursor_visibility.h"
 #include "render/software_decoration_painter.h"
+#include "render/software_image_painter.h"
 
 namespace witty {
 
@@ -92,6 +93,7 @@ void paint_pane_software(PixelCanvas& canvas, GlyphSource& font, const Theme& th
     canvas.set_clip(static_cast<int>(std::lround(pane.x)), static_cast<int>(std::lround(pane.y)),
                     static_cast<int>(std::lround(pane.x + pane.width)), static_cast<int>(std::lround(pane.y + pane.height)));
     int rows = pane.frame.screen->rows();
+    paint_images_software(canvas, pane.x, pane.y, font.cell_width(), font.cell_height(), pane.placements, true);
     for (int row = 0; row < rows; ++row) {
         std::vector<ResolvedCell> cells = resolve_row(pane.frame, row);
         paint_backgrounds(canvas, cells, pane, row, font.cell_width(), font.cell_height());
@@ -99,6 +101,7 @@ void paint_pane_software(PixelCanvas& canvas, GlyphSource& font, const Theme& th
         draw_row_decorations(canvas, cells, pane.x, pane.y + static_cast<float>(row) * font.cell_height(),
                              font.cell_width(), font.cell_height());
     }
+    paint_images_software(canvas, pane.x, pane.y, font.cell_width(), font.cell_height(), pane.placements, false);
     paint_thin_cursor_software(canvas, font, theme, pane);
     canvas.clear_clip();
     if (mark_focus) {

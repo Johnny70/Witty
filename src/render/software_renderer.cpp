@@ -84,4 +84,6 @@ bool SoftwareRenderer::read_pixel(int x, int y, std::uint32_t& bgra) {
     return true;
 }
 
+bool SoftwareRenderer::paces_to_display() const { return presents_with_vsync(window_); }
+
 }  // namespace witty

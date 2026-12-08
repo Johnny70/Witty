@@ -14,6 +14,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cstring>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -31,11 +32,13 @@ constexpr int kMaxDimension = 10000;
 std::vector<std::string> environment_with_terminal_name() {
     std::vector<std::string> variables;
     for (char** entry = environ; entry != nullptr && *entry != nullptr; ++entry) {
-        if (std::strncmp(*entry, "TERM=", 5) != 0) {
+        if (std::strncmp(*entry, "TERM=", 5) != 0 && std::strncmp(*entry, "WITTY_PID=", 10) != 0) {
             variables.push_back(*entry);
         }
     }
     variables.push_back("TERM=xterm-256color");
+    // The process id of this terminal: programs in the pane use it to reach the remote control socket (welcome screen bars).
+    variables.push_back("WITTY_PID=" + std::to_string(getpid()));
     return variables;
 }
 

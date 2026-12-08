@@ -1,5 +1,5 @@
 // MODULE: render/png_decoder
-// RESPONSIBILITY: Decode PNG bytes into premultiplied BGRA pixels with the Windows Imaging Component.
+// RESPONSIBILITY: Decode PNG bytes into premultiplied BGRA pixels (Windows Imaging Component; libpng in png_decoder_posix.cpp).
 // DEPENDS ON: Windows Imaging Component (windowscodecs), COM
 // EXPOSES: decode_png_to_bgra
 #pragma once

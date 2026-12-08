@@ -3,6 +3,7 @@
 // DEPENDS ON: window/sdl_window.h, window/dpi_scale.h, log/log.h
 // EXPOSES: see sdl_window.h
 #include "window/sdl_window.h"
+#include "window/sdl_popup_menu.h"
 
 #include <cmath>
 
@@ -75,13 +76,17 @@ bool SdlWindow::is_in_foreground() const { return (SDL_GetWindowFlags(window_) &
 
 void SdlWindow::request_attention() { SDL_FlashWindow(window_, SDL_FLASH_UNTIL_FOCUSED); }
 
-std::optional<Command> SdlWindow::show_context_menu(int, int) { return std::nullopt; }
+std::optional<Command> SdlWindow::show_context_menu(int client_x, int client_y) {
+    return choose_popup_command(window_, client_x, client_y);
+}
 
 int SdlWindow::run_message_loop() {
     std::uint64_t last_tick = SDL_GetTicks64();
     while (!quit_) {
         SDL_Event event;
-        if (SDL_WaitEventTimeout(&event, static_cast<int>(tick_milliseconds_)) != 0) {
+        // A picture is waiting (the screensaver asks for the next one at every refresh): only a moment of sleep, the vsync wait is in the paint.
+        int wait_milliseconds = needs_paint_ ? 1 : static_cast<int>(tick_milliseconds_);
+        if (SDL_WaitEventTimeout(&event, wait_milliseconds) != 0) {
             handle_event(event);
             while (SDL_PollEvent(&event) != 0) {
                 handle_event(event);

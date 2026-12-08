@@ -29,6 +29,7 @@ public:
     bool draw(const SceneView& scene) override;
     bool paint(const SceneView& scene) override;
     bool read_pixel(int x, int y, std::uint32_t& bgra) override;
+    bool paces_to_display() const override;  // true when the window is presented with vsync
 
 private:
     std::unique_ptr<FreetypeFont> load_font(float font_size_pixels, std::string& error) const;

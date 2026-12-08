@@ -47,6 +47,46 @@ Config load_config_file(const std::filesystem::path& path) {
     return parsed.config;
 }
 
-Config load_config() { return load_config_file(default_config_path()); }
+namespace {
+
+constexpr const char* kNewConfigText =
+    "# Witty settings. One 'key = value' per line; changes apply while Witty runs.\n"
+    "# Lines starting with # are ignored. Remove the # to use an example.\n"
+    "#\n"
+    "# theme dracula\n"
+    "# font_family Cascadia Mono\n"
+    "# font_size 12\n"
+    "# scrollback_lines 10000\n"
+    "# cursor_shape beam\n"
+    "# screensaver_minutes 10\n";
+
+// Writes a commented starter file when witty.conf does not exist yet. Never overwrites.
+void create_default_config_if_missing(const std::filesystem::path& path) {
+    std::error_code error;
+    if (path.empty() || std::filesystem::exists(path, error)) {
+        return;
+    }
+    std::filesystem::create_directories(path.parent_path(), error);
+    if (error) {
+        log_error("config", "cannot create the settings folder: " + error.message());
+        return;
+    }
+    std::ofstream file(path);
+    file << kNewConfigText;
+    file.close();
+    if (!file.good()) {
+        log_error("config", "cannot create witty.conf");
+        return;
+    }
+    log_info("config", "created a starter witty.conf");
+}
+
+}  // namespace
+
+Config load_config() {
+    std::filesystem::path path = default_config_path();
+    create_default_config_if_missing(path);
+    return load_config_file(path);
+}
 
 }  // namespace witty

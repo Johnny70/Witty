@@ -10,4 +10,4 @@
 
 **Allowed dependencies:** `welcome/`, `remote/pipe_server.h` (pipe name only), Win32.
 
-**Shared and Linux:** `remote_command.*` is the remote-control part of wittyctl (portable); `wittyctl_posix.cpp` is the Linux main (`icat` and `welcome` are not available there yet).
+**Shared and Linux:** `remote_command.*` is the remote-control part of wittyctl (portable); `wittyctl_posix.cpp` is the Linux main (with `icat` and `welcome`); `welcome_screen_posix.cpp`, `live_usage_posix.cpp` (the bars are rewritten by a background process that reads the pane over the socket, so it needs `WITTY_PID` from the pane) and `logo_resource_posix.cpp` are the Linux side of the welcome screen.

@@ -19,7 +19,14 @@ done
 
 mkdir -p "$bin_folder" "$applications_folder" "$icon_folder"
 install -m 0755 "$here/witty" "$bin_folder/witty"
-install -m 0644 "$here/witty.desktop" "$applications_folder/witty.desktop"
+# The full path in Exec: the application menu does not always have ~/.local/bin in its PATH.
+sed "s|^Exec=.*|Exec=$bin_folder/witty|" "$here/witty.desktop" > "$applications_folder/witty.desktop"
+chmod 0644 "$applications_folder/witty.desktop"
 install -m 0644 "$here/witty.png" "$icon_folder/witty.png"
 
-echo "Witty is installed in $bin_folder/witty. Make sure $bin_folder is in your PATH."
+command -v update-desktop-database >/dev/null && update-desktop-database "$applications_folder" 2>/dev/null || true
+echo "Witty is installed in $bin_folder/witty and shows up in the application menu."
+case ":$PATH:" in
+    *":$bin_folder:"*) ;;
+    *) echo "To start it from a terminal as 'witty', add $bin_folder to your PATH." ;;
+esac

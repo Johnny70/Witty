@@ -41,7 +41,30 @@ bool create_if_missing(const std::filesystem::path& config_path) {
     return true;
 }
 
+int start_xdg_open(const std::filesystem::path& target_path) {
+    std::string program = "xdg-open";
+    std::string target = target_path.string();
+    char* arguments[] = {program.data(), target.data(), nullptr};
+    pid_t child = 0;
+    int result = posix_spawnp(&child, "xdg-open", nullptr, nullptr, arguments, environ);
+    if (result != 0) {
+        log_error("config_opener", "xdg-open failed: " + std::string(std::strerror(result)));
+        return 1;
+    }
+    return 0;
+}
+
 }  // namespace
+
+int open_folder(const std::filesystem::path& folder) {
+    std::error_code error;
+    std::filesystem::create_directories(folder, error);
+    if (folder.empty() || error) {
+        log_error("config_opener", "cannot create " + folder.string());
+        return 1;
+    }
+    return start_xdg_open(folder);
+}
 
 int open_config_in_editor(const std::filesystem::path& config_path) {
     if (config_path.empty()) {
@@ -51,16 +74,7 @@ int open_config_in_editor(const std::filesystem::path& config_path) {
     if (!create_if_missing(config_path)) {
         return 1;
     }
-    std::string program = "xdg-open";
-    std::string target = config_path.string();
-    char* arguments[] = {program.data(), target.data(), nullptr};
-    pid_t child = 0;
-    int result = posix_spawnp(&child, "xdg-open", nullptr, nullptr, arguments, environ);
-    if (result != 0) {
-        log_error("config_opener", "xdg-open failed: " + std::string(std::strerror(result)));
-        return 1;
-    }
-    return 0;
+    return start_xdg_open(config_path);
 }
 
 }  // namespace witty

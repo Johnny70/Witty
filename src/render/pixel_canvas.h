@@ -38,6 +38,8 @@ public:
     // Draws `glyph` with its pen origin at (origin_x, origin_y), blending `color` by the coverage.
     // The alpha of `color` scales the coverage.
     void blend_glyph(int origin_x, int origin_y, const GlyphBitmap& glyph, const ColorF& color);
+    // Lays one premultiplied pixel over (x, y): result = source + destination * (1 - alpha). Nothing outside the clip.
+    void blend_premultiplied(int x, int y, std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha);
 
 private:
     int width_ = 1;

@@ -174,6 +174,13 @@ add_library(witty_core STATIC
     src/update/update_worker.cpp
     src/app/application_update.cpp
     src/log/crash_handler.cpp
+    src/settings_ui/settings_model.cpp
+    src/settings_ui/settings_panel.cpp
+    src/settings_ui/settings_panel_paint.cpp
+    src/settings_ui/panel_layout.cpp
+    src/settings_ui/panel_canvas.cpp
+    src/settings_ui/panel_text.cpp
+    src/settings_ui/panel_theme_card.cpp
 )
 if(WIN32)
     target_sources(witty_core PRIVATE
@@ -252,15 +259,24 @@ else()
         src/update/executable_swap_posix.cpp
         src/app/new_window_posix.cpp
         src/settings_ui/config_opener_posix.cpp
+        src/settings_ui/sdl_settings_window.cpp
         src/log/crash_handler_posix.cpp
         src/app/welcome_command_posix.cpp
+        src/welcome/system_stats_posix.cpp
+        src/ctl/logo_resource_posix.cpp
+        src/ctl/welcome_screen_posix.cpp
+        src/ctl/live_usage_posix.cpp
+        src/welcome/gpu_load_posix.cpp
         src/window/sdl_key_map.cpp
         src/window/sdl_window.cpp
+        src/window/sdl_popup_menu.cpp
         src/window/sdl_window_input.cpp
         src/window/sdl_window_dialogs.cpp
         src/render/font_locator_posix.cpp
         src/render/freetype_font.cpp
         src/render/software_renderer.cpp
+        src/render/software_image_painter.cpp
+        src/render/png_decoder_posix.cpp
         src/render/sdl_presenter.cpp
         src/render/renderer_factory_posix.cpp
     )
@@ -274,7 +290,7 @@ foreach(source_file IN LISTS WITTY_SOURCE_FILES)
     string(LENGTH "${only_line_ends}" source_lines)
     math(EXPR WITTY_CODE_LINES "${WITTY_CODE_LINES} + ${source_lines}")
 endforeach()
-set_source_files_properties(src/ctl/welcome_screen.cpp PROPERTIES COMPILE_DEFINITIONS WITTY_CODE_LINES=${WITTY_CODE_LINES})
+set_source_files_properties(src/ctl/welcome_screen.cpp src/ctl/welcome_screen_posix.cpp PROPERTIES COMPILE_DEFINITIONS WITTY_CODE_LINES=${WITTY_CODE_LINES})
 target_include_directories(witty_core PUBLIC src)
 if(WIN32)
     target_link_libraries(witty_core PUBLIC user32 gdi32 comctl32 comdlg32 d3d11 dxgi d2d1 dwrite windowscodecs ole32 pdh winhttp bcrypt shell32 dxguid uxtheme)
@@ -282,9 +298,10 @@ else()
     find_package(SDL2 REQUIRED)
     find_package(Freetype REQUIRED)
     find_package(CURL REQUIRED)
+    find_package(PNG REQUIRED)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(FONTCONFIG REQUIRED IMPORTED_TARGET fontconfig)
-    target_link_libraries(witty_core PUBLIC SDL2::SDL2 Freetype::Freetype PkgConfig::FONTCONFIG CURL::libcurl)
+    target_link_libraries(witty_core PUBLIC SDL2::SDL2 PNG::PNG Freetype::Freetype PkgConfig::FONTCONFIG CURL::libcurl)
 endif()
 
 if(WIN32)
@@ -468,6 +485,8 @@ else()
         app/headless_shell_test
         app/graphics_file_reader_posix_test
         render/software_renderer_test
+        settings_ui/settings_panel_test
+        render/software_image_painter_test
         window/sdl_window_test
     )
 endif()

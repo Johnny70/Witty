@@ -1,5 +1,5 @@
 // MODULE: welcome/gpu_load
-// RESPONSIBILITY: Measure how busy the 3D engines of the GPUs are, from the Windows performance counters.
+// RESPONSIBILITY: Measure how busy the 3D engines of the GPUs are, from the Windows performance counters (Linux: amdgpu sysfs or nvidia-smi, see gpu_load_posix.cpp; the interval is not used there).
 // DEPENDS ON: Win32 (pdh), log/log.h
 // EXPOSES: measure_gpu_percent
 #pragma once

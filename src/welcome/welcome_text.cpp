@@ -28,8 +28,17 @@ constexpr Rgb kBoxColor = {110, 140, 220};
 const char* const kFeatures[] = {"GPU-accelererad rendering", "Unicode & TrueColor (24-bit)",
                                  "Tabs, panes och sessioner", "Kitty-kompatibla funktioner",
                                  "Byggd fr\xC3\xA5n manualen \xE2\x80\x93 med AI"};
-const char* const kBoxLines[] = {"Platform:    Windows (Direct3D 11)", "Renderer:    DirectWrite, GPU",
-                                 "Inspired by: Kitty", "Method:      Independent implementation"};
+#ifdef _WIN32
+constexpr const char* kPlatformLine = "Platform:    Windows (Direct3D 11)";
+constexpr const char* kRendererLine = "Renderer:    DirectWrite, GPU";
+constexpr const char* kTerminalKind = "A Windows terminal";
+#else
+constexpr const char* kPlatformLine = "Platform:    Linux (SDL2)";
+constexpr const char* kRendererLine = "Renderer:    FreeType, CPU";
+constexpr const char* kTerminalKind = "A Linux terminal";
+#endif
+const char* const kBoxLines[] = {kPlatformLine, kRendererLine, "Inspired by: Kitty",
+                                 "Method:      Independent implementation"};
 
 std::string colored(const Rgb& color, const std::string& text) { return foreground_code(color) + text + kResetCode; }
 
@@ -101,7 +110,7 @@ WelcomeScreen wide_screen(const WelcomeFacts& facts) {
     for (size_t row = 0; row < title.size(); ++row) {
         left_lines[row] = logo_margin + title[row];
     }
-    left_lines[kSubtitleRow] = logo_margin + colored(kTextColor, "A Windows terminal");
+    left_lines[kSubtitleRow] = logo_margin + colored(kTextColor, kTerminalKind);
     left_lines[kSubtitleRow + 1] = logo_margin + colored(kTextColor, "inspired by Kitty");
     for (const std::string& feature : feature_lines()) {
         left_lines.push_back(margin() + feature);
@@ -133,7 +142,7 @@ WelcomeScreen narrow_screen(const WelcomeFacts& facts) {
     } else {
         lines.push_back(colored(kHeadlineColor, std::string("Witty v") + kWittyVersion));
     }
-    lines.push_back(margin() + colored(kTextColor, "A Windows terminal inspired by Kitty"));
+    lines.push_back(margin() + colored(kTextColor, std::string(kTerminalKind) + " inspired by Kitty"));
     lines.push_back("");
     for (const std::string& feature : feature_lines()) {
         lines.push_back(margin() + feature);

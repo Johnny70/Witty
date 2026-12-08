@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "log/log.h"
+#include "render/font_locator_posix.h"
 
 namespace witty {
 
@@ -21,6 +22,9 @@ int whole_pixels_up(FT_Pos metric) { return static_cast<int>((metric + kSubpixel
 }  // namespace
 
 FreetypeFont::~FreetypeFont() {
+    for (auto& fallback : fallback_faces_) {
+        FT_Done_Face(fallback.second);
+    }
     if (bold_ != nullptr && bold_ != regular_) {
         FT_Done_Face(bold_);
     }
@@ -58,6 +62,7 @@ bool FreetypeFont::load(const std::filesystem::path& regular_file, const std::fi
         library_ = nullptr;
         return false;
     }
+    pixel_size_ = pixel_size;
     if (!open_face(regular_file, pixel_size, regular_, error)) {
         log_error("font", error);
         return false;
@@ -78,6 +83,31 @@ bool FreetypeFont::load(const std::filesystem::path& regular_file, const std::fi
     return cell_width_ >= 1.0f;
 }
 
+FT_Face FreetypeFont::face_for(FT_Face preferred, char32_t codepoint) {
+    if (preferred != nullptr && FT_Get_Char_Index(preferred, codepoint) != 0) {
+        return preferred;
+    }
+    auto known = fallback_for_.find(codepoint);
+    if (known != fallback_for_.end()) {
+        return known->second;
+    }
+    FT_Face face = nullptr;
+    std::filesystem::path file = find_font_file_for_codepoint(codepoint);
+    if (!file.empty()) {
+        auto opened = fallback_faces_.find(file);
+        if (opened == fallback_faces_.end()) {
+            std::string error;
+            FT_Face fresh = nullptr;
+            if (open_face(file, pixel_size_, fresh, error)) {
+                opened = fallback_faces_.emplace(file, fresh).first;
+            }
+        }
+        face = opened == fallback_faces_.end() ? nullptr : opened->second;
+    }
+    fallback_for_[codepoint] = face;  // also a miss: fontconfig is not asked again for this character
+    return face;
+}
+
 const GlyphBitmap& FreetypeFont::glyph(char32_t codepoint, bool bold) {
     std::pair<char32_t, bool> key(codepoint, bold);
     std::map<std::pair<char32_t, bool>, GlyphBitmap>::iterator found = cache_.find(key);
@@ -85,7 +115,7 @@ const GlyphBitmap& FreetypeFont::glyph(char32_t codepoint, bool bold) {
         return found->second;
     }
     GlyphBitmap bitmap;
-    FT_Face face = bold ? bold_ : regular_;
+    FT_Face face = face_for(bold ? bold_ : regular_, codepoint);
     if (face != nullptr && FT_Get_Char_Index(face, codepoint) != 0 && FT_Load_Char(face, codepoint, FT_LOAD_RENDER) == 0 &&
         face->glyph->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
         const FT_Bitmap& source = face->glyph->bitmap;

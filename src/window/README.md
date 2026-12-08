@@ -7,3 +7,5 @@
 **Allowed dependencies:** Win32, standard library, `text`, `log`.
 
 **Linux (phase 3):** `sdl_window.h` and `sdl_window.cpp` (the SDL2 `Window`: event loop with a tick (100 ms until `set_tick_milliseconds` says otherwise), resize, focus, dpi, wake/close through user events), `sdl_window_input.cpp` (keys, text input, mouse with capture while dragging, wheel), `sdl_window_dialogs.cpp` (message boxes, `create_window`, `show_error_box`), `sdl_key_map.*` (SDL key codes to `virtual_keys.h`), `control_keys.*` (portable: Enter, Backspace, Tab, Esc and Ctrl+letter bytes, which Windows delivers as WM_CHAR and SDL does not). Not yet: Kitty keyboard protocol, right-click menu, IME preedit.
+
+**Linux right-click menu:** `sdl_popup_menu.*` (`popup_menu_entries`, `choose_popup_command`): the same entries as the Windows menu, shown in a small borderless SDL window (`SDL_WINDOW_POPUP_MENU`, so the window manager leaves it at the pointer) that waits for a click, Enter or Escape. A click anywhere else closes it. Drawn with `settings_ui/panel_canvas.h` and the system monospace font.

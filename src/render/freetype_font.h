@@ -1,5 +1,5 @@
 // MODULE: render/freetype_font
-// RESPONSIBILITY: A regular and a bold FreeType face at one pixel size, as a GlyphSource with a glyph cache.
+// RESPONSIBILITY: A regular and a bold FreeType face at one pixel size, as a GlyphSource with a glyph cache and fallback fonts (found through fontconfig) for characters the main font lacks.
 // DEPENDS ON: render/glyph_source.h, FreeType
 // EXPOSES: FreetypeFont
 #pragma once
@@ -34,6 +34,8 @@ public:
     const GlyphBitmap& glyph(char32_t codepoint, bool bold) override;
 
 private:
+    // The face to draw `codepoint` with: `preferred` when it has the glyph, else a fallback font file that has it, else null.
+    FT_Face face_for(FT_Face preferred, char32_t codepoint);
     bool open_face(const std::filesystem::path& file, float pixel_size, FT_Face& face, std::string& error);
 
     FT_Library library_ = nullptr;
@@ -42,6 +44,9 @@ private:
     float cell_width_ = 1.0f;
     float cell_height_ = 1.0f;
     int baseline_ = 1;
+    float pixel_size_ = 0.0f;
+    std::map<std::filesystem::path, FT_Face> fallback_faces_;       // opened lazily, sized like the main font
+    std::map<char32_t, FT_Face> fallback_for_;                      // null: no font has this character
     std::map<std::pair<char32_t, bool>, GlyphBitmap> cache_;
     GlyphBitmap empty_;
 };

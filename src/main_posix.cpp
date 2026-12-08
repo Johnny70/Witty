@@ -8,10 +8,12 @@
 #include "app/application.h"
 #include "app/command_line.h"
 #include "config/config_loader.h"
+#include "ctl/live_usage.h"
+#include "ctl/welcome_screen.h"
 #include "log/crash_handler.h"
 #include "log/log.h"
 #include "pty/command_line_split.h"
-#include "settings_ui/config_opener.h"
+#include "settings_ui/sdl_settings_window.h"
 #include "text/text_encoding.h"
 
 int main(int argc, char** argv) {
@@ -25,11 +27,13 @@ int main(int argc, char** argv) {
         witty::log_error("main", "command line: " + problem);
     }
     if (command_line.open_settings) {
-        return witty::open_config_in_editor(witty::default_config_path());
+        return witty::run_sdl_settings_window(witty::default_config_path());
     }
-    if (command_line.welcome_live_owner != 0 || command_line.print_welcome) {
-        witty::log_error("main", "--welcome and live usage are not available on Linux yet");
-        return 1;
+    if (command_line.print_welcome) {
+        return witty::run_welcome_screen(true);
+    }
+    if (command_line.welcome_live_owner != 0) {
+        return witty::run_live_usage(command_line.welcome_live_owner);
     }
     if (command_line.exec_requested && command_line.exec_command.empty()) {
         // "--exec" was given with nothing after it - parse_command_line already logged why, via
