@@ -1,69 +1,18 @@
 // MODULE: render/software_image_painter
 // RESPONSIBILITY: Implementation of paint_images_software.
-// DEPENDS ON: render/software_image_painter.h, log/log.h
+// DEPENDS ON: render/software_image_painter.h, render/image_pixels.h
 // EXPOSES: see software_image_painter.h
 #include "render/software_image_painter.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <list>
-#include <memory>
-#include <string>
 
-#include "log/log.h"
-#include "render/png_decoder.h"
+#include "render/image_pixels.h"
 
 namespace witty {
 
 namespace {
-
-constexpr size_t kCachedImages = 16;
-
-struct Decoded {
-    std::shared_ptr<const Image> image;  // keeps the key address from being reused
-    std::vector<std::uint8_t> bgra;      // premultiplied; empty when the image cannot be shown
-};
-
-std::list<Decoded>& cache() {
-    static std::list<Decoded> entries;
-    return entries;
-}
-
-// The decoded pixels of `image` (most recently used first in the cache); null when it cannot be decoded.
-const std::vector<std::uint8_t>* decoded_pixels(const std::shared_ptr<const Image>& image) {
-    std::list<Decoded>& entries = cache();
-    for (auto entry = entries.begin(); entry != entries.end(); ++entry) {
-        if (entry->image == image) {
-            entries.splice(entries.begin(), entries, entry);
-            return entries.front().bgra.empty() ? nullptr : &entries.front().bgra;
-        }
-    }
-    Decoded decoded;
-    decoded.image = image;
-    std::string error;
-    if (image->format == ImageFormat::Png) {
-        if (!decode_png_to_bgra(image->data, image->width, image->height, decoded.bgra, error)) {
-            log_error("graphics", "image " + std::to_string(image->id) + ": " + error);
-            decoded.bgra.clear();
-        }
-    } else if (image->data.size() == static_cast<size_t>(image->width) * static_cast<size_t>(image->height) * 4) {
-        decoded.bgra.resize(image->data.size());
-        for (size_t offset = 0; offset + 3 < image->data.size(); offset += 4) {
-            unsigned alpha = static_cast<std::uint8_t>(image->data[offset + 3]);
-            for (size_t channel = 0; channel < 3; ++channel) {
-                unsigned value = static_cast<std::uint8_t>(image->data[offset + channel]);
-                decoded.bgra[offset + 2 - channel] = static_cast<std::uint8_t>((value * alpha + 127) / 255);
-            }
-            decoded.bgra[offset + 3] = static_cast<std::uint8_t>(alpha);
-        }
-    }
-    entries.push_front(std::move(decoded));
-    while (entries.size() > kCachedImages) {
-        entries.pop_back();
-    }
-    return entries.front().bgra.empty() ? nullptr : &entries.front().bgra;
-}
 
 // Bilinear sample of the premultiplied BGRA picture at (x, y) in pixel centers, edges clamped.
 void sample(const std::vector<std::uint8_t>& pixels, int width, int height, float x, float y, float out[4]) {
@@ -116,7 +65,7 @@ void paint_images_software(PixelCanvas& canvas, float pane_x, float pane_y, floa
             placement.display_height <= 0 || placement.source_width <= 0 || placement.source_height <= 0) {
             continue;
         }
-        const std::vector<std::uint8_t>* pixels = decoded_pixels(placement.image);
+        const std::vector<std::uint8_t>* pixels = decoded_image_pixels(placement.image);
         if (pixels == nullptr) {
             continue;
         }

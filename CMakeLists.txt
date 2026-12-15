@@ -18,6 +18,7 @@ add_library(witty_core STATIC
     src/render/cursor_visibility.cpp
     src/render/pixel_canvas.cpp
     src/render/software_decoration_painter.cpp
+    src/render/crawl_scene.cpp
     src/render/software_pane_painter.cpp
     src/render/software_scene_painter.cpp
     src/render/software_retro_effect.cpp
@@ -276,6 +277,18 @@ else()
         src/render/freetype_font.cpp
         src/render/software_renderer.cpp
         src/render/software_image_painter.cpp
+        src/render/image_pixels.cpp
+        src/render/gl_api.cpp
+        src/render/gl_shader.cpp
+        src/render/gl_shaders.cpp
+        src/render/gl_atlas.cpp
+        src/render/gl_batch.cpp
+        src/render/gl_images.cpp
+        src/render/gl_target.cpp
+        src/render/gl_passes.cpp
+        src/render/gl_rain.cpp
+        src/render/gl_scene_painter.cpp
+        src/render/gl_renderer.cpp
         src/render/png_decoder_posix.cpp
         src/render/sdl_presenter.cpp
         src/render/renderer_factory_posix.cpp
@@ -485,6 +498,7 @@ else()
         app/headless_shell_test
         app/graphics_file_reader_posix_test
         render/software_renderer_test
+        render/gl_renderer_test
         settings_ui/settings_panel_test
         render/software_image_painter_test
         window/sdl_window_test

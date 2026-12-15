@@ -1,6 +1,6 @@
 // MODULE: render/software_renderer
 // RESPONSIBILITY: Implementation of SoftwareRenderer.
-// DEPENDS ON: render/software_renderer.h, render/software_frame_painter.h, render/font_locator_posix.h,
+// DEPENDS ON: render/software_renderer.h, render/software_frame_painter.h, render/freetype_font.h,
 //             render/sdl_presenter.h, log/log.h
 // EXPOSES: see software_renderer.h
 #include "render/software_renderer.h"
@@ -10,7 +10,6 @@
 #include <stdexcept>
 
 #include "log/log.h"
-#include "render/font_locator_posix.h"
 #include "render/sdl_presenter.h"
 #include "render/software_frame_painter.h"
 
@@ -20,24 +19,11 @@ SoftwareRenderer::SoftwareRenderer(NativeWindowHandle window, int width_pixels, 
                                    float font_size_pixels, const std::string& font_family)
     : window_(window), font_family_(font_family) {
     std::string error;
-    font_ = load_font(font_size_pixels, error);
+    font_ = load_font_family(font_family_, font_size_pixels, error);
     if (font_ == nullptr) {
         throw std::runtime_error("no usable font: " + error);
     }
     canvas_.resize(width_pixels, height_pixels);
-}
-
-std::unique_ptr<FreetypeFont> SoftwareRenderer::load_font(float font_size_pixels, std::string& error) const {
-    std::filesystem::path regular = find_font_file(font_family_, false);
-    if (regular.empty()) {
-        error = "fontconfig found no font for '" + font_family_ + "'";
-        return nullptr;
-    }
-    std::unique_ptr<FreetypeFont> font = std::make_unique<FreetypeFont>();
-    if (!font->load(regular, find_font_file(font_family_, true), font_size_pixels, error)) {
-        return nullptr;
-    }
-    return font;
 }
 
 int SoftwareRenderer::columns_for_width(int width_pixels) const {
@@ -50,7 +36,7 @@ int SoftwareRenderer::rows_for_height(int height_pixels) const {
 
 bool SoftwareRenderer::set_font_size(float font_size_pixels) {
     std::string error;
-    std::unique_ptr<FreetypeFont> font = load_font(font_size_pixels, error);
+    std::unique_ptr<FreetypeFont> font = load_font_family(font_family_, font_size_pixels, error);
     if (font == nullptr) {
         log_error("render", "font size not changed: " + error);
         return false;

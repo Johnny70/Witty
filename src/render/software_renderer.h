@@ -32,8 +32,6 @@ public:
     bool paces_to_display() const override;  // true when the window is presented with vsync
 
 private:
-    std::unique_ptr<FreetypeFont> load_font(float font_size_pixels, std::string& error) const;
-
     NativeWindowHandle window_;
     std::string font_family_;
     std::unique_ptr<FreetypeFont> font_;

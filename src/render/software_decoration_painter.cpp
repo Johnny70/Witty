@@ -24,28 +24,28 @@ struct Line {
     float top;
 };
 
-void draw_solid(PixelCanvas& canvas, const Line& line, const ColorF& color) {
-    canvas.fill_rect(line.left, line.top, line.right, line.top + kLineThickness, color);
+void draw_solid(const RectFiller& canvas, const Line& line, const ColorF& color) {
+    canvas(line.left, line.top, line.right, line.top + kLineThickness, color);
 }
 
-void draw_segments(PixelCanvas& canvas, const Line& line, float length, float step, const ColorF& color) {
+void draw_segments(const RectFiller& canvas, const Line& line, float length, float step, const ColorF& color) {
     for (float start = line.left; start < line.right; start += step) {
         float end = start + length < line.right ? start + length : line.right;
-        canvas.fill_rect(start, line.top, end, line.top + kLineThickness, color);
+        canvas(start, line.top, end, line.top + kLineThickness, color);
     }
 }
 
 // A zigzag one pixel thick: one pixel column at a time, up for one half period and down for the next.
-void draw_curly(PixelCanvas& canvas, const Line& line, const ColorF& color) {
+void draw_curly(const RectFiller& canvas, const Line& line, const ColorF& color) {
     int step = 0;
     for (float x = line.left; x < line.right; x += 1.0f, ++step) {
         bool crest = static_cast<int>(static_cast<float>(step) / kCurlyHalfPeriod) % 2 == 0;
         float top = crest ? line.top - kLineThickness : line.top + kLineThickness;
-        canvas.fill_rect(x, top, x + 1.0f, top + kLineThickness, color);
+        canvas(x, top, x + 1.0f, top + kLineThickness, color);
     }
 }
 
-void draw_underline(PixelCanvas& canvas, UnderlineStyle style, const Line& line, const ColorF& color) {
+void draw_underline(const RectFiller& canvas, UnderlineStyle style, const Line& line, const ColorF& color) {
     switch (style) {
         case UnderlineStyle::None:
             return;
@@ -71,6 +71,12 @@ void draw_underline(PixelCanvas& canvas, UnderlineStyle style, const Line& line,
 }  // namespace
 
 void draw_row_decorations(PixelCanvas& canvas, const std::vector<ResolvedCell>& cells, float left, float row_top,
+                          float cell_width, float cell_height) {
+    RectFiller fill = [&canvas](float l, float t, float r, float b, const ColorF& color) { canvas.fill_rect(l, t, r, b, color); };
+    emit_row_decorations(fill, cells, left, row_top, cell_width, cell_height);
+}
+
+void emit_row_decorations(const RectFiller& canvas, const std::vector<ResolvedCell>& cells, float left, float row_top,
                           float cell_width, float cell_height) {
     for (std::size_t column = 0; column < cells.size(); ++column) {
         const ResolvedCell& cell = cells[column];

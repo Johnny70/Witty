@@ -9,6 +9,7 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -50,5 +51,9 @@ private:
     std::map<std::pair<char32_t, bool>, GlyphBitmap> cache_;
     GlyphBitmap empty_;
 };
+
+// The regular and bold face of `family` (UTF-8, empty = the system's monospace font) at `pixel_size`, found through
+// fontconfig. Null with the reason in `error` when no font can be had.
+std::unique_ptr<FreetypeFont> load_font_family(const std::string& family, float pixel_size, std::string& error);
 
 }  // namespace witty

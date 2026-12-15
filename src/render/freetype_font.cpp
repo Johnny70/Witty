@@ -135,4 +135,17 @@ const GlyphBitmap& FreetypeFont::glyph(char32_t codepoint, bool bold) {
     return cache_.emplace(key, std::move(bitmap)).first->second;
 }
 
+std::unique_ptr<FreetypeFont> load_font_family(const std::string& family, float pixel_size, std::string& error) {
+    std::filesystem::path regular = find_font_file(family, false);
+    if (regular.empty()) {
+        error = "fontconfig found no font for '" + family + "'";
+        return nullptr;
+    }
+    std::unique_ptr<FreetypeFont> font = std::make_unique<FreetypeFont>();
+    if (!font->load(regular, find_font_file(family, true), pixel_size, error)) {
+        return nullptr;
+    }
+    return font;
+}
+
 }  // namespace witty

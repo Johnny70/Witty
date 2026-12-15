@@ -1,7 +1,7 @@
 // MODULE: render/software_crawl_effect
 // RESPONSIBILITY: Implementation of paint_scene_crawl_software.
 // DEPENDS ON: render/software_crawl_effect.h, render/software_scene_painter.h, render/crawl_geometry.h,
-//             render/color_resolver.h
+//             render/color_resolver.h, render/crawl_scene.h
 // EXPOSES: see software_crawl_effect.h
 #include "render/software_crawl_effect.h"
 
@@ -10,6 +10,7 @@
 
 #include "render/color_resolver.h"
 #include "render/crawl_geometry.h"
+#include "render/crawl_scene.h"
 #include "render/software_scene_painter.h"
 
 namespace witty {
@@ -18,33 +19,6 @@ namespace {
 
 constexpr float kFadeShare = 0.1f;  // how much of the picture below the far edge fades out
 constexpr float kByteMax = 255.0f;
-
-// The typing line stays in front: panes move down until the cursor line of the focused pane (the first pane
-// when none has focus) rests on the bottom edge. Older lines then run away upward.
-SceneView flat_scene_with_cursor_in_front(const SceneView& scene, const GlyphSource& font, float window_height) {
-    SceneView moved = scene;
-    moved.tab_bar_height = 0.0f;  // the tab bar is drawn flat afterwards
-    if (moved.panes.empty() || moved.panes[0].frame.screen == nullptr) {
-        return moved;
-    }
-    std::size_t lead = 0;
-    for (std::size_t index = 0; index < moved.panes.size(); ++index) {
-        if (moved.panes[index].focused) {
-            lead = index;
-            break;
-        }
-    }
-    const PaneView& pane = moved.panes[lead];
-    float cursor_bottom = pane.y + static_cast<float>(pane.frame.screen->cursor_row() + 1) * font.cell_height();
-    float shift = window_height - cursor_bottom;
-    if (shift <= 0.0f) {
-        return moved;
-    }
-    for (PaneView& each : moved.panes) {
-        each.y += shift;
-    }
-    return moved;
-}
 
 void draw_stars(PixelCanvas& canvas) {
     for (const Star& star : crawl_stars(static_cast<float>(canvas.width()), static_cast<float>(canvas.height()))) {
@@ -126,7 +100,7 @@ void draw_tilted_picture(PixelCanvas& canvas, const PixelCanvas& layer, float ti
 
 void paint_scene_crawl_software(PixelCanvas& canvas, PixelCanvas& layer, GlyphSource& font, const SceneView& scene) {
     layer.resize(canvas.width(), canvas.height());
-    paint_scene_software(layer, font, flat_scene_with_cursor_in_front(scene, font, static_cast<float>(canvas.height())));
+    paint_scene_software(layer, font, crawl_flat_scene(scene, font.cell_height(), static_cast<float>(canvas.height())));
     canvas.clear_clip();
     canvas.fill_rect(0.0f, 0.0f, static_cast<float>(canvas.width()), static_cast<float>(canvas.height()),
                      color_from_rgb(scene.theme.background));

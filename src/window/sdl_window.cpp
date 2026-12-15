@@ -25,8 +25,19 @@ bool SdlWindow::create(const std::string& title, int width, int height, const Wi
         log_error("window", std::string("SDL_InitSubSystem failed: ") + SDL_GetError());
         return false;
     }
+    // The window is made for OpenGL 3.3 core first (the GlRenderer needs that from the start); where that is not
+    // possible (no GPU, the dummy driver) it is a plain window and the software renderer draws in it.
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     window_ = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width, height,
-                               SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
+                               SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL);
+    if (window_ == nullptr) {
+        SDL_GL_ResetAttributes();
+        window_ = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width, height,
+                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
+    }
     if (window_ == nullptr) {
         log_error("window", std::string("SDL_CreateWindow failed: ") + SDL_GetError());
         SDL_QuitSubSystem(SDL_INIT_VIDEO);

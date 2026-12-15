@@ -62,7 +62,7 @@ not on this Windows machine. Still open: 2 to 4 below.
 - **Status: done.** Exit test is `tests/app/headless_shell_test` (shell, keys and screen text over the Unix socket; wittyctl uses the same client code). Linux runs 114 tests. The clipboard is in-memory until the SDL window (phase 3) brings X11/Wayland access.
 
 ### Phase 3: window and plain renderer ~2 weeks
-Status: done (2026-11-29): a Linux `witty` binary starts, opens a tab and is driven through `wittyctl` (checked headless with SDL's dummy driver). Not yet seen on a real X11/Wayland screen. Deviation: SDL2 plus a CPU renderer shown through the window surface instead of SDL3/OpenGL; the renderer sits behind `Renderer`, so OpenGL can replace it later.
+Status: done (2026-11-29): a Linux `witty` binary starts, opens a tab and is driven through `wittyctl` (checked headless with SDL's dummy driver). Not yet seen on a real X11/Wayland screen. Deviation: SDL2 instead of SDL3. The first renderer was a CPU renderer shown through the window surface; since 2026-12-15 `GlRenderer` (OpenGL 3.3 core, glyph atlas, effects as shaders, see `src/render/README.md`) is used when the window can have OpenGL and the CPU renderer is the fallback. Not done: HarfBuzz shaping, color emoji, ligatures.
 - SDL3 window host: keys to the existing key translators, text input and IME, mouse, wheel, DPI scale, focus, resize, tab bar.
 - OpenGL renderer: glyph atlas (FreeType + HarfBuzz, fallback fonts, color emoji, ligatures optional), cell grid, cursor,
   selection, underline styles, images (kitty graphics, PNG via stb_image or libpng), tab bar.
@@ -70,7 +70,7 @@ Status: done (2026-11-29): a Linux `witty` binary starts, opens a tab and is dri
 - Exit: usable terminal with the flat look, themes and tabs; compare against Windows with the same theme (screenshot diff by eye).
 
 ### Phase 4: screen effects as shaders ~1 week
-Status: done (2026-11-29) as CPU effects instead of shaders (the renderer is a CPU renderer); geometry modules are shared, pixel tests are `software_frame_painter_test`. Not yet looked at on a real screen.
+Status: done. First (2026-11-29) as CPU effects (`software_*_effect`), then (2026-12-15) as shaders in `GlRenderer` (`gl_passes`, `gl_rain`); geometry modules are shared, pixel tests are `software_frame_painter_test` and `gl_renderer_test` (GPU against CPU). Looked at on a real X11 screen with an NVIDIA GPU, not yet on Wayland or Mesa.
 - Crawl (matrix + far edge), retro/CRT (scanlines, vignette, motion), rain. (The portal theme was dropped on 2026-11-29.)
 - Same constants as now (`crawl_geometry`); geometry tests stay shared, pixel tests become per backend.
 - Exit: all special themes look right on X11 and Wayland.
